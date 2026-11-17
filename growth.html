@@ -129,7 +129,25 @@
 }
 /* 6-column mobile tabs matching other pages */
 @media(max-width:700px){body{padding-bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}.mobile-dock{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:2px!important;padding:5px 5px calc(6px + env(safe-area-inset-bottom,0px))!important}.mobile-dock a{min-width:0!important;min-height:56px!important;padding:4px 0!important}.mobile-dock a span{font-size:19px!important}.mobile-dock a b{font-size:clamp(8px,2.4vw,10px)!important;white-space:nowrap}}
-/* All-season growth overview · touch-friendly full-width chart */
+/* 2026/27 weekly improvement: a continuous blue line changes shade by verified weekly gain. */
+#weekly-growth .chart-key{display:flex;align-items:center;flex-wrap:wrap;column-gap:14px;row-gap:8px;margin:8px 0 3px;font-size:11px}
+#weekly-growth .chart-key span{white-space:nowrap}
+#weekly-growth .chart-key i{display:inline-block;vertical-align:middle;width:20px;height:0;border:0;border-top:4px solid #7eaed7;margin:0 5px 2px 0;border-radius:5px}
+#weekly-growth .chart-key i.growth-high{border-color:#1255a3}
+#weekly-growth .chart-key i.growth-mid{border-color:#3182c6}
+#weekly-growth .chart-key i.growth-low{border-color:#83b7e4}
+#weekly-growth .chart-key i.growth-flat{border-color:#9ba8b5}
+#weekly-growth .chart-key i.growth-rest{border-color:#c8d1da;border-top-style:dashed}
+#weekly-growth .chart-growth-note{font-size:11px;color:var(--muted);line-height:1.65;margin:7px 0 2px}
+#weekly-growth .chartbox svg{cursor:crosshair}
+#weekly-growth .chartbox:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#weekly-growth .chartbox svg .selected-guide{pointer-events:none}
+@media(max-width:640px){
+ #weekly-growth .chart-key{font-size:10px;column-gap:10px;row-gap:7px}
+ #weekly-growth .chart-key i{width:17px;margin-right:4px}
+ #weekly-growth .chart-growth-note{font-size:10px;line-height:1.55}
+}
+/* All-season growth overview · no-dot progressive blue/grey weekly trace */
 #weekly-growth{border-color:color-mix(in srgb,var(--teal) 24%,var(--line));padding:23px 23px 17px;background:var(--card)}
 #weekly-growth .eyebrow{display:block;margin-bottom:8px}
 #weekly-growth .section-top{margin-bottom:12px}
@@ -223,6 +241,20 @@
 }
 
 
+
+/* v12: Match-level variation. Each eligible fixture contributes to one line; no big dots. */
+#weekly-growth .chart-view-switch{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);padding:4px;border-radius:11px;align-self:center}
+#weekly-growth .chart-view-switch button{border:0;border-radius:8px;padding:9px 12px;background:transparent;color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
+#weekly-growth .chart-view-switch button.active{background:var(--card);color:var(--blue);box-shadow:0 1px 6px rgba(10,50,75,.10)}
+#weekly-growth .chart-match-detail{margin:9px 0 0;padding:9px 12px;font-size:11px;line-height:1.65;border-left:3px solid var(--blue);background:var(--tint);border-radius:4px 9px 9px 4px;color:var(--ink)}
+#weekly-growth .chart-match-detail b{color:var(--blue)}
+#weekly-growth .chartbox svg .detail-guide{pointer-events:none}
+#weekly-growth .chartbox svg .match-line{pointer-events:none}
+@media(max-width:640px){
+ #weekly-growth .chart-view-switch{width:100%;margin-top:9px;align-self:auto}
+ #weekly-growth .chart-view-switch button{flex:1;font-size:12px;min-height:40px}
+ #weekly-growth .chart-match-detail{font-size:10.5px}
+}
 </style>
 </head>
 <body><nav class="desktop-site-nav" aria-label="호수오픈 PC 페이지 이동">
@@ -237,7 +269,7 @@
 <header class="topbar"><a href="index.html" class="brand">HOSU<span>OPEN</span></a><nav class="nav"><button id="theme" class="theme" aria-label="테마 전환">☾</button></nav></header>
 <div class="intro"><div><div class="eyebrow">THE GROWTH JOURNEY</div><h1>나의 테니스 성장 스토리</h1><p>승패를 넘어, 조금씩 달라진 나의 테니스를 기록합니다.</p></div><div class="status" id="status" aria-live="polite">경기 기록 연결 중...</div></div>
 <section class="identity"><div><label for="player-search">성장 스토리의 주인공 찾기</label><div class="selector-wrap player-search-wrap"><input id="player-search" type="search" autocomplete="off" placeholder="이름 입력해서 빠르게 검색" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="player-suggestions" aria-label="선수 이름 검색"><div id="player-suggestions" role="listbox" class="player-suggestions" hidden></div><select id="player" hidden aria-label="현재 선택된 선수"><option value="">기록 로딩 중</option></select><div id="player-style" class="player-style">주손·백핸드: 정보 미등록</div><div id="match-type" class="match-type" aria-live="polite">남자는 남복 · 여자는 여복만 분석합니다.</div></div></div><div class="lead"><small>PLAYER INSIGHT</small><strong id="headline">경기에서 발견한 변화가 여기에 나타납니다.</strong><span id="headline-proof" class="headline-proof">기록을 바탕으로 한줄평을 준비하고 있어요.</span></div></section>
-<section class="surface" id="weekly-growth" aria-labelledby="weekly-title"><div class="section-top"><div><span class="eyebrow">ALL SEASONS · GROWTH JOURNEY</span><h2 id="weekly-title">주간 성장 발자국</h2><p class="subtitle">2025 여름부터 2026/27 겨울까지 · 모든 남복·여복 경기의 직접 재대결 + 파트너 간접 비교를 하나로 합친 누적 개선 포인트</p></div></div><div class="chart-scroll-caption">모든 시즌 전체 기록</div><div class="chartbox" id="chart" tabindex="0" aria-label="모든 시즌 주간 통합 성장 지표 그래프, 화면 너비에 맞춰 표시"><div class="nothing">주간 기록을 계산하는 중...</div></div><div class="chart-key" id="chart-key"><span><i></i>전체 통합 성장 곡선</span><span class="explainer">직접 개선 + 간접 개선 · 6게임 기준 환산점</span></div><div class="chartnotes"><span id="chart-caption"></span><span class="desktop-only">최신 주부터 이전/다음 버튼으로 주별 근거 확인</span></div><div class="week-navigator"><button type="button" id="week-prev" aria-label="이전 기록이 있는 주">← 이전 주</button><div class="weekdetail" id="week-detail" aria-live="polite"></div><button type="button" id="week-next" aria-label="다음 기록이 있는 주">다음 주 →</button></div><div id="week-evidence" class="inline-detail" hidden style="margin-top:10px"></div><details class="date-caveat"><summary>기록 날짜 정확도 안내</summary><p class="period-warning" id="date-warning">※ 기존 기록은 실제 경기일이 없으면 회차 최초 저장일로 대체됩니다.</p></details></section>
+<section class="surface" id="weekly-growth" aria-labelledby="weekly-title"><div class="section-top"><div><span class="eyebrow">ALL SEASONS · INDIRECT-LED GROWTH</span><h2 id="weekly-title">주간 성장 발자국</h2><p class="subtitle">② 간접 개선 중심 · ① 직접 재대결 개선도 한 선에 반영</p></div><div class="chart-view-switch" role="group" aria-label="그래프 범위"><button type="button" id="chart-all" class="active" aria-pressed="true">전체 시즌</button><button type="button" id="chart-recent" aria-pressed="false">최근 24주</button></div></div><div class="chart-scroll-caption">2025 여름부터 현재까지 · 한 화면에 모두 표시</div><div class="chartbox" id="chart" tabindex="0" aria-label="간접 비교 중심의 1·2순위 통합 누적 개선 성장선, 좌우 스크롤 없이 표시"><div class="nothing">주간 개선 기록 계산 중...</div></div><div class="chart-key" id="chart-key" aria-label="주간 개선 선 색상 안내"><span><i class="growth-mid"></i>② 간접 개선</span><span><i class="growth-high"></i>① 직접 개선 포함</span><span><i class="growth-flat"></i>새 최고기록 없음</span><span><i class="growth-rest"></i>경기 공백</span></div><div class="chartnotes"><span id="chart-caption"></span><span class="desktop-only">선의 해당 위치를 누르면 주간 직접·간접 개선 근거를 확인할 수 있어요.</span></div><div class="week-navigator"><button type="button" id="week-prev" aria-label="이전 기록이 있는 주">← 이전 주</button><div class="weekdetail" id="week-detail" aria-live="polite"></div><button type="button" id="week-next" aria-label="다음 기록이 있는 주">다음 주 →</button></div><div id="week-evidence" class="inline-detail" hidden style="margin-top:10px"></div><details class="date-caveat"><summary>기록 날짜 정확도 안내</summary><p class="period-warning" id="date-warning">※ 기존 기록은 실제 경기일이 없으면 회차 최초 저장일로 대체됩니다.</p></details></section>
 <div class="detail-filter-heading">아래 세부 기록에 적용할 조회 조건</div>
 <div class="growth-scope-guide"><span class="scope-pill">주간 성장 그래프 · 전체 시즌 고정</span> 아래 필터는 개별 상세 기록에만 적용됩니다.</div>
 <div class="filterbar"><div class="quick-filter"><label for="season">조회 기간</label><select id="season" class="compact"><option value="all">전체 시즌</option><option value="v4">2026/27 겨울</option><option value="v3">2026 여름</option><option value="v2">2025–26 겨울</option><option value="v1">2025 여름</option></select></div><div class="quick-filter"><label for="format">경기 방식</label><select id="format" class="compact"><option value="6">6게임 경기</option><option value="4">4게임 경기</option></select></div><button id="more" class="more" aria-expanded="false" aria-controls="filters-panel">⚙ 상세 조건</button></div>
@@ -249,15 +281,7 @@
 <div class="sectiongrid"><section class="tile"><h3>↗ 상대를 넘어서 만든 기록</h3><p class="mini">최고 득실차를 갱신한 상대팀부터 표시합니다. 파트너가 달라지면 참고 기록입니다.</p><div id="rematch-milestones" class="milestone-strip" aria-live="polite"></div><div id="rematches" class="highlights"></div><div id="rematch-detail" class="inline-detail" hidden></div></section><section class="tile"><h3>◎ 함께 성장한 파트너</h3><p class="mini">모든 시즌의 직접·간접 개선 포인트 합계 ÷ 해당 파트너와 뛴 전체 경기 수 · 경기당 평균으로 정렬합니다.</p><div id="partners" class="highlights"></div><div id="partner-detail" class="inline-detail" hidden></div></section></div>
 <details class="collapse"><summary>재대결 비교 기준 설정</summary><div class="collapse-body"><label for="opmode">같은 상대를 어떻게 판단할까요?</label><div style="margin-top:8px"><select id="opmode" class="compact" style="width:100%;max-width:390px"><option value="individual">상대 선수 한 명이 같으면</option><option value="pair" selected>상대팀 두 명이 모두 같으면</option><option value="exact">상대팀 두 명 + 내 파트너도 같으면</option></select></div><p class="hint">기준을 엄격하게 할수록 비교할 경기는 줄지만, 파트너나 상대 조합 변화의 영향도 줄어듭니다.</p></div></details>
 <details class="collapse"><summary>원본 경기 기록 · 내 스코어 확인</summary><div class="collapse-body"><div class="scroll desktop-record-table"><table><thead><tr><th>시즌 · 회차</th><th>날짜 / 출처</th><th>파트너</th><th>상대</th><th>스코어</th><th>득실</th></tr></thead><tbody id="matches"></tbody></table></div><div id="mobile-matches" class="mobile-record-list"></div><p class="hint">* ✓ = 실제 경기일, ~ = 저장 시각 대체. 승패와 득실은 기록 그대로이며 성장 점수를 감점하지 않습니다. 이 화면은 읽기 전용입니다.</p></div></details>
-<details class="collapse"><summary>성장 발자국 계산 기준 · 해석 유의</summary><div class="collapse-body">
-<p><b>전체 시즌 통합:</b> 2025 여름(v1), 2025–26 겨울(v2), 2026 여름(v3), 2026/27 겨울(v4) 모든 기록을 경기 시각 기준으로 이어 붙입니다. 상단 그래프와 파트너 평균은 아래 시즌·경기 방식·날짜 필터와 무관하게 전체 기록으로 계산합니다.</p>
-<p style="margin-top:8px"><b>분석 경기:</b> 남복과 여복만 포함하고 혼복·잡복은 제외합니다. 3:3 같은 무승부 경기 역시 유효한 경기로 포함하되 승패 점수 보정 시 0.5로 계산합니다.</p>
-<p style="margin-top:8px"><b>1순위 직접 비교:</b> 같은 파트너·같은 상대 두 명·같은 4/6게임 방식의 다른 회차 재대결에서 이전 최고 득실차 기록을 넘어선 양(게임 수)을 반영합니다.</p>
-<p style="margin-top:8px"><b>2순위 간접 비교:</b> 같은 파트너와 다른 상대를 만나 기존 추정 경기력 최고치를 넘어선 양을 반영합니다. 당시 상대와 내 팀의 경기 전 추정 레이팅을 기준으로 난이도를 보정합니다. 이미 직접 개선으로 계산한 경기에서는 간접 개선을 중복 계산하지 않습니다.</p>
-<p style="margin-top:8px"><b>한 개의 성장 곡선:</b> 직접 개선과 간접 개선을 합산한 누적 값입니다. 4게임 기록은 점수차 및 개선량을 6게임 기준(×1.5)으로 환산해서 6게임 기록과 비교합니다. 실제 공식 MMR이 아닌 <b>개선 사례에 기반한 참고 포인트</b>입니다.</p>
-<p style="margin-top:8px"><b>파트너 평균:</b> 파트너별 직접·간접 개선 포인트 합계를 해당 파트너와 출전한 모든 유효 경기 수로 나눕니다. 성장 기록의 횟수만 나누지 않습니다. 같은 경기에서 포인트는 한 번만 계산합니다.</p>
-<p style="margin-top:8px"><b>기록 날짜:</b> 실제 경기일이 없는 오래된 회차는 저장일로 대신합니다. 저장일이 없으면 주간 그래프에 배치할 수 없습니다. 하락 구간이 없다고 실제 기술이 계속 발전한다는 뜻은 아니며, 새 최고기록이 없거나 최근에 졌다는 이유로 성장 수치를 감점하지 않습니다. Firebase 원본 기록은 수정하지 않습니다.</p>
-</div></details>
+
 </div>
 <nav class="mobile-dock" aria-label="호수오픈 모바일 메뉴"><a href="index.html"><span aria-hidden="true">🎾</span><b>경기입력</b></a><a href="growth.html" class="current" aria-current="page"><span aria-hidden="true">📈</span><b>성장기록</b></a><a href="h2h.html"><span aria-hidden="true">👤</span><b>개인기록</b></a><a href="partner.html"><span aria-hidden="true">🤝</span><b>파트너</b></a><a href="dash.html"><span aria-hidden="true">📊</span><b>대시보드</b></a><a href="hall_of_fame.html"><span aria-hidden="true">🏆</span><b>명예전당</b></a></nav>
 
@@ -270,7 +294,7 @@ const SEASONS=[{id:'v4',name:'2026/27 겨울'},{id:'v3',name:'2026 여름'},{id:
 const $=id=>document.getElementById(id);
 const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt=(v,d=1)=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(d):'—';
-const state={matches:[],eligibleMatches:[],genderMap:{},excludedMixed:0,sample:false,excluded:0,mode:'growth',weekPoints:[],selectedWeek:null,preRatings:new Map(),profiles:{},indirectEvents:[],directEvents:[]};
+const state={chartScope:'all',matches:[],eligibleMatches:[],genderMap:{},excludedMixed:0,sample:false,excluded:0,mode:'growth',weekPoints:[],selectedWeek:null,preRatings:new Map(),profiles:{},indirectEvents:[],directEvents:[]};
 const q=new URLSearchParams(location.search),prePlayer=q.get('player')||'',prePartner=q.get('partner')||'';
 const STORE_KEY='hosu.open.lastSelectedPlayer.v6';
 let savedPlayer='';try{savedPlayer=localStorage.getItem(STORE_KEY)||'';}catch(e){}
@@ -308,7 +332,7 @@ function paintProfile(){const n=$('player').value,pr=state.profiles[n]||{},h={ri
 function choosePlayer(name,persist=true){const select=$('player');if(![...select.options].some(o=>o.value===name))return;
  select.value=name;$('player-search').value=name;closeSuggestions();
  if(persist&&!state.sample){try{localStorage.setItem(STORE_KEY,name);savedPlayer=name;}catch(e){}}
- $('partnerfilter').value='';fillPartners();paintProfile();render();}
+ $('partnerfilter').value='';state.selectedWeek=null;fillPartners();paintProfile();render();}
 function closeSuggestions(){const el=$('player-suggestions');el.hidden=true;$('player-search').setAttribute('aria-expanded','false');}
 // The dropdown is moved to body to escape .identity{overflow:hidden} and rendered above mobile dock.
 const suggestionPanel=$('player-suggestions');document.body.appendChild(suggestionPanel);
@@ -359,35 +383,50 @@ function enrich(rows){return rows.map(m=>{
 // Evidence-based milestones: same partner and the same two opponents; a new best margin in a DIFFERENT round.
 // Reaching a personal best once is never cancelled by a later loss.
 function improvementEvents(rows){
+ // 동일한 4인 조합은 같은 주에 여러 번 만나도 한 주의 최고 기록만 사용합니다.
+ // 서로 다른 주의 최고 기록을 비교하므로 같은 주 재대결로 개선점을 적립하지 않습니다.
  const groups=new Map(),events=[];
- rows.filter(m=>m.date).slice().sort(byTime).forEach(m=>{
+ for(const m of rows.filter(m=>m.date).slice().sort(byTime)){
   const key=JSON.stringify([m.format,m.partner,[...m.opponents].sort()]);
-  const rec=groups.get(key);
-  if(!rec){groups.set(key,{best:m.margin,bestMatch:m,bestRound:`${m.season}:${m.round}`,rounds:new Set([`${m.season}:${m.round}`]),games:1});return;}
-  const roundKey=`${m.season}:${m.round}`;
-  const isReturn=[...rec.rounds].some(r=>r!==roundKey);
-  const rawGain=isReturn?Math.max(0,m.margin-rec.best):0;
-   const gain=rawGain*toSix(m);
-  if(gain>0){
-   events.push({id:m.id,match:m,gain,rawGain,oldBest:rec.best,newBest:m.margin,oldMatch:rec.bestMatch,lineup:key,type:'direct'});
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(m);
+ }
+ for(const [lineup,items] of groups){
+  const weeks=new Map();
+  for(const m of items){const k=keyDate(weekStart(m.date)),old=weeks.get(k);
+   if(!old||m.margin>old.margin)weeks.set(k,m);
   }
-  if(m.margin>rec.best){rec.best=m.margin;rec.bestMatch=m;}rec.rounds.add(roundKey);rec.games++;
- });
- return events;
+  const comparisons=[...weeks.values()].sort(byTime);
+  if(comparisons.length<2)continue;
+  let best=comparisons[0].margin,bestMatch=comparisons[0];
+  for(const m of comparisons.slice(1)){
+   const rawGain=Math.max(0,m.margin-best),gain=rawGain*toSix(m);
+   if(gain>0)events.push({id:m.id,match:m,gain,rawGain,oldBest:best,newBest:m.margin,oldMatch:bestMatch,lineup,type:'direct'});
+   if(m.margin>best){best=m.margin;bestMatch=m;}
+  }
+ }
+ return events.sort((a,b)=>byTime(a.match,b.match));
 }
-// 2순위: 같은 파트너와 다른 상대팀을 만난 경기의 상대 난이도 보정 최고치 변화.
-// 1순위 개선이 발생한 경기 ID는 제외하므로 중복 적립되지 않습니다.
+
+// 업로드된 growth(7).html의 원래 ② 간접 참고 계산 방식을 재사용합니다.
+// 같은 4인 조합이 다른 주에도 있다면 이는 ① 직접 비교 후보로 묶어 ②에서 제외합니다.
+// 상대가 바뀐 같은 파트너 조합의 최고 상대 난이도 보정 득실만 ②로 누적합니다.
 function indirectImprovementEvents(rows,directEvents=[]){
- const directlyCounted=new Set(directEvents.map(e=>e.id));
+ const lineupWeeks=new Map(),lineupKey=m=>JSON.stringify([m.format,m.partner,[...m.opponents].sort()]);
+ for(const m of rows.filter(m=>m.date)){
+  const key=lineupKey(m),set=lineupWeeks.get(key)||new Set();
+  set.add(keyDate(weekStart(m.date)));lineupWeeks.set(key,set);
+ }
+ const directEligible=new Set([...lineupWeeks].filter(([,weeks])=>weeks.size>1).map(([key])=>key));
  const pairs=new Map(),events=[];
  for(const m of rows.filter(m=>m.date).slice().sort(byTime)){
-  if(directlyCounted.has(m.id))continue;
+  if(directEligible.has(lineupKey(m)))continue;
   const round=`${m.season}:${m.round}`,opps=[...m.opponents].sort().join(' + ');
   const score=m.adjusted*toSix(m),rec=pairs.get(m.partner);
   if(!rec){pairs.set(m.partner,{best:score,round,opps,seen:new Set([round])});continue;}
   const differentRound=[...rec.seen].some(r=>r!==round),differentOpponent=opps!==rec.opps;
   const gain=differentRound&&differentOpponent?Math.max(0,score-rec.best):0;
-  if(gain>0.05){events.push({id:m.id,match:m,gain,oldBest:rec.best,newBest:score,estimateConfidence:m.estimateConfidence,oldOpps:rec.opps,type:'indirect'});}
+  if(gain>0.05)events.push({id:m.id,match:m,gain,oldBest:rec.best,newBest:score,estimateConfidence:m.estimateConfidence,oldOpps:rec.opps,type:'indirect'});
   if(score>rec.best){rec.best=score;rec.round=round;rec.opps=opps;}
   rec.seen.add(round);
  }
@@ -415,67 +454,96 @@ function weekSeries(rows,events,indirect){
  return points;
 }
 
+// 예전 업로드 파일 growth(7).html의 ② 간접 참고 누적 개선 곡선을 메인으로 사용합니다.
+// 서로 다른 주의 동일 4인 재대결은 ① 직접 비교를 우선하며 ② 간접 집계에서 제외합니다.
+// weekSeries의 index는 실제 집계된 직접/간접 개선량의 총합이므로 추가 가중치를 곱하지 않습니다.
 function plotWeeks(){return state.weekPoints.map((p,i)=>p.valid?i:-1).filter(i=>i>=0);}
+
 function renderChart(weeks){
- const el=$('chart');const plotted=weeks.filter(p=>p.valid);
- if(!plotted.length){$('week-prev').disabled=true;$('week-next').disabled=true;$('week-detail').textContent='경기 기록 없음';
-   $('chart-caption').textContent='';el.innerHTML='<div class="nothing">전체 시즌에 날짜가 있는 남복·여복 경기 기록이 아직 없습니다.</div>';return;}
- // 전체 기간을 화면 너비 안에 압축해서 선 하나로 그립니다. 모바일 가로 스크롤 없음.
- const mobile=window.innerWidth<=640,w=mobile?420:1080,h=mobile?250:300;
- const l=mobile?34:58,r=mobile?14:26,top=mobile?19:23,bottom=mobile?36:42;
- const pw=w-l-r,ph=h-top-bottom;
- const upper=Math.max(2,Math.ceil((Math.max(...weeks.map(p=>p.index))+0.2)/2)*2);
- const x=i=>l+(weeks.length===1?0.5:i/(weeks.length-1))*pw;
- const y=v=>top+(upper-v)/upper*ph;
- const grid=Array.from({length:4},(_,i)=>{const v=upper*i/3;return `<line x1="${l}" y1="${y(v)}" x2="${w-r}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${l-7}" y="${y(v)+4}" text-anchor="end" font-size="${mobile?12:13}" fill="var(--muted)">${v.toFixed(v%1?1:0)}</text>`;}).join('');
- const coords=weeks.map((p,i)=>[x(i),y(p.index)]);
- const path=coords.map(([cx,cy],i)=>`${i?'L':'M'}${cx.toFixed(2)} ${cy.toFixed(2)}`).join(' ');
- // Fill clarifies an always-nondecreasing cumulative, evidence-based record, not live skill rating.
- const fill=`${path} L${x(weeks.length-1).toFixed(2)} ${y(0).toFixed(2)} L${x(0).toFixed(2)} ${y(0).toFixed(2)} Z`;
- const ticks=[0,Math.floor((weeks.length-1)/2),weeks.length-1].filter((v,i,a)=>a.indexOf(v)===i);
- const labels=ticks.map((i,at)=>`<text x="${x(i)}" y="${h-9}" text-anchor="${at===0?'start':at===ticks.length-1?'end':'middle'}" font-size="${mobile?13:12}" fill="var(--muted)">${safe(shortDate(weeks[i].date))}</text>`).join('');
- const gaps=Math.max(1,Math.ceil(plotted.length/(mobile?9:25)));
- const selection=state.selectedWeek;
- const points=weeks.map((p,i)=>{
-  if(!p.valid)return '';
-  const significant=p.totalGain>0.00001,selected=selection===i;
-  if(mobile&&!significant&&!selected&&i!==weeks.indexOf(plotted[plotted.length-1])&&i%gaps!==0)return '';
-  const radius=selected?7:significant?4.8:3;
-  return `<g class="plot-point${selected?' is-selected':''}" tabindex="0" role="button" data-week="${i}" aria-label="${safe(p.key)} 주 통합 성장 ${p.index.toFixed(1)}점"><circle cx="${x(i)}" cy="${y(p.index)}" r="${mobile?9:11}" fill="transparent"/><circle cx="${x(i)}" cy="${y(p.index)}" r="${radius}" fill="${selected?'#edb358':significant?'#10a69c':'#9bb0be'}" stroke="var(--card)" stroke-width="1.5"/><title>${safe(p.key)} · 누적 ${p.index.toFixed(1)}점 · 이번 주 +${p.totalGain.toFixed(1)}점 · ${p.weekGames}경기</title></g>`;
- }).join('');
- el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" preserveAspectRatio="none" aria-label="전체 시즌 주간 성장 통합 선 그래프. 직접과 간접 개선을 합한 누적 포인트를 주 단위로 표시">${grid}<path d="${fill}" fill="var(--teal)" opacity=".08"/><path d="${path}" stroke="#10a69c" stroke-width="${mobile?3.2:3.6}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>${points}${labels}</svg>`;
- el.querySelectorAll('[data-week]').forEach(node=>{
-  const act=()=>{state.selectedWeek=Number(node.dataset.week);renderWeekDetail(weeks[state.selectedWeek]);};
-  node.addEventListener('click',act);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}});
+ const el=$('chart'),caption=$('chart-caption');
+ const active=weeks.filter(p=>p.valid);
+ if(!active.length){el.innerHTML='<div class="nothing">날짜가 있는 남복·여복 경기 기록이 없습니다.</div>';caption.textContent='';$('week-prev').disabled=true;$('week-next').disabled=true;$('week-detail').textContent='선택할 기록이 없습니다.';return;}
+ const recent=state.chartScope==='recent',display=recent?weeks.slice(-24):weeks;
+ const totalDirect=weeks.reduce((n,p)=>n+p.weekGain,0),totalIndirect=weeks.reduce((n,p)=>n+p.indirectGain,0);
+ 
+ $('chart-all').classList.toggle('active',!recent);$('chart-all').setAttribute('aria-pressed',String(!recent));
+ $('chart-recent').classList.toggle('active',recent);$('chart-recent').setAttribute('aria-pressed',String(recent));
+ if(!display.length)return;
+ // Fixed viewBox: all periods remain visible even on a small mobile screen, no sideways scroll.
+ const mobile=window.innerWidth<=640,w=mobile?420:1080,h=mobile?266:314;
+ const l=mobile?39:57,r=mobile?13:24,top=24,bottom=46,pw=w-l-r,ph=h-top-bottom;
+ const min0=recent?Math.min(...display.map(p=>p.index)):0,max0=Math.max(...display.map(p=>p.index));
+ const diff=Math.max(2,max0-min0);const low=Math.max(0,Math.floor(min0-diff*.10));
+ const high=Math.max(low+4,Math.ceil(max0+Math.max(1,diff*.10)));
+ const x=i=>l+(display.length===1?.5:i/(display.length-1))*pw;
+ const y=v=>top+(high-v)/(high-low)*ph;
+ const grid=Array.from({length:4},(_,i)=>{const v=low+(high-low)*i/3;
+  return `<line x1="${l}" x2="${w-r}" y1="${y(v).toFixed(2)}" y2="${y(v).toFixed(2)}" stroke="var(--line)" stroke-width="1"/><text x="${l-6}" y="${(y(v)+3).toFixed(1)}" font-size="${mobile?10:12}" fill="var(--muted)" text-anchor="end">${v.toFixed(0)}</text>`;}).join('');
+ // Accent uses the old ② indirect reference blue; directly improved weeks get navy.
+ const colors={indirect:'#5a8ecb',direct:'#174a93',flat:'#9daebe',gap:'#d0d8e0'};
+ const paths=[];
+ if(display.length===1){paths.push(`<path d="M${(x(0)-8).toFixed(1)},${y(display[0].index).toFixed(1)} L${(x(0)+8).toFixed(1)},${y(display[0].index).toFixed(1)}" stroke="${colors.flat}" stroke-width="3" fill="none"/>`);}
+ else for(let i=1;i<display.length;i++){
+  const prev=display[i-1],p=display[i];
+  const direct=p.weekGain>0.00001,indirect=p.indirectGain>0.00001;
+  const type=!p.valid?'gap':direct?'direct':indirect?'indirect':'flat';
+  const dashed=type==='gap'?'stroke-dasharray="4 6"':'';
+  paths.push(`<path d="M${x(i-1).toFixed(2)} ${y(prev.index).toFixed(2)} L${x(i).toFixed(2)} ${y(p.index).toFixed(2)}" stroke="${colors[type]}" stroke-width="${direct?3.7:indirect?3.3:2.5}" stroke-linecap="round" stroke-linejoin="round" ${dashed} fill="none"/>`);
+ }
+ const tickCount=mobile?4:7;const ticks=new Set([0,display.length-1]);
+ for(let k=1;k<tickCount-1;k++)ticks.add(Math.round((display.length-1)*k/(tickCount-1)));
+ const label=[...ticks].sort((a,b)=>a-b).map((i,j,arr)=>{const p=display[i];const ds=shortDate(p.date);const label=(i===0||p.date.getMonth()===0)?`${String(p.date.getFullYear()).slice(2)}.${ds}`:ds;
+  return `<text x="${x(i).toFixed(1)}" y="${h-12}" text-anchor="${j===0?'start':j===arr.length-1?'end':'middle'}" font-size="${mobile?10:12}" fill="var(--muted)">${safe(label)}</text>`;}).join('');
+ if(state.selectedWeek===null||!weeks[state.selectedWeek]?.valid)state.selectedWeek=weeks.findLastIndex(p=>p.valid);
+ const localSelected=display.findIndex(p=>weeks.indexOf(p)===state.selectedWeek);
+ const guide=(localSelected>=0)?`<line x1="${x(localSelected).toFixed(2)}" x2="${x(localSelected).toFixed(2)}" y1="${top}" y2="${h-bottom}" stroke="#7c93a9" stroke-width="1" opacity=".4" stroke-dasharray="2 5"/>`:'';
+ el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="② 간접 개선이 중심이고 ① 직접 재대결 개선을 우선 반영한 한 개의 누적 파란 선">${grid}${paths.join('')}${guide}${label}</svg>`;
+ el.querySelector('svg').addEventListener('click',e=>{
+  const rect=e.currentTarget.getBoundingClientRect();if(!rect.width)return;
+  const logical=((e.clientX-rect.left)/rect.width*w-l)/pw;
+  const idx=Math.max(0,Math.min(display.length-1,Math.round(logical*(display.length-1))));
+  // Select the nearest week that has a real match (not an empty calendar week).
+  const chosen=display.map((p,i)=>p.valid?i:-1).filter(i=>i>=0).sort((a,b)=>Math.abs(a-idx)-Math.abs(b-idx))[0];
+  if(chosen===undefined)return;
+  state.selectedWeek=weeks.indexOf(display[chosen]);renderChart(weeks);
  });
- $('chart-caption').textContent=`전체 ${plotted.length}개 경기 주 · ${weeks.length}주 추적 · 마지막 누적 ${plotted[plotted.length-1].index.toFixed(1)}점 · 상승=새 최고기록 개선(실력 절대값 아님)`;
- if(state.selectedWeek===null||!weeks[state.selectedWeek]?.valid)state.selectedWeek=weeks.indexOf(plotted[plotted.length-1]);
+ const activeWeeks=active.length;
+ caption.textContent=`${recent?'최근 24주 보기':'전체 시즌 보기'} · 전체 ${activeWeeks}개 경기 주 · ① 직접 ${totalDirect.toFixed(1)}점 + ② 간접 ${totalIndirect.toFixed(1)}점 = 누적 ${(totalDirect+totalIndirect).toFixed(1)}점 · 6게임 환산`;
  renderWeekDetail(weeks[state.selectedWeek]);
 }
 
 function renderWeekDetail(p){
  const available=plotWeeks(),at=available.indexOf(state.selectedWeek);
  $('week-prev').disabled=at<=0;$('week-next').disabled=at<0||at>=available.length-1;
- document.querySelectorAll('#chart .plot-point').forEach(el=>el.classList.toggle('is-selected',Number(el.dataset.week)===state.selectedWeek));
  if(!p){$('week-detail').textContent='경기 주가 없습니다.';$('week-evidence').hidden=true;return;}
- $('week-detail').innerHTML=`<b>${safe(p.key)} 주 · 누적 ${p.index.toFixed(1)}점</b><br>해당 주 ${p.weekGames}경기 · 이번 주 개선 <b class="up">+${p.totalGain.toFixed(1)}점</b><br>직접 +${p.weekGain.toFixed(1)} · 간접 +${p.indirectGain.toFixed(1)} (모두 6게임 기준 환산)`;
+ $('week-detail').innerHTML=`<b>${safe(p.key)} 주 · 누적 ${p.index.toFixed(1)}점</b><br>해당 주 ${p.weekGames}경기 · 이번 주 최고기록 개선 <b class="up">+${p.totalGain.toFixed(1)}점</b><br>직접 +${p.weekGain.toFixed(1)} · 간접 +${p.indirectGain.toFixed(1)} (모두 6게임 기준 환산)`;
  const ev=$('week-evidence');ev.hidden=!(p.earned.length||p.earnedIndirect.length);
  if(!ev.hidden)ev.innerHTML=[...p.earned.map(e=>`<div>① 직접 · ${safe(e.match.partner)} 선수와 상대 ${safe(e.match.opponents.join(' · '))}<br>${e.match.format}게임 방식 / 최고 득실차 ${fmt(e.oldBest,0)} → ${fmt(e.newBest,0)} · <b class="up">+${e.gain.toFixed(1)}점</b></div>`),
  ...p.earnedIndirect.map(e=>`<div>② 간접 · ${safe(e.match.partner)} 선수와 상대 ${safe(e.match.opponents.join(' · '))}<br>상대 난이도 보정 최고치 ${e.oldBest.toFixed(1)} → ${e.newBest.toFixed(1)} · <b class="up">+${e.gain.toFixed(1)}점</b> <small>(${safe(e.estimateConfidence)} 추정)</small></div>`)].join('<hr style="border:0;border-top:1px solid var(--line);margin:9px 0">');
 }
-function moveWeek(direction){const ids=plotWeeks(),at=ids.indexOf(state.selectedWeek),next=ids[Math.max(0,Math.min(ids.length-1,at+direction))];if(next===undefined)return;
- state.selectedWeek=next;renderChart(state.weekPoints);}
+function moveWeek(direction){
+ const ids=plotWeeks(),at=ids.indexOf(state.selectedWeek);
+ const next=ids[Math.max(0,Math.min(ids.length-1,at+direction))];
+ if(next===undefined)return;
+ state.selectedWeek=next;
+ if(state.chartScope==='recent'&&!state.weekPoints.slice(-24).includes(state.weekPoints[next]))state.chartScope='all';
+ renderChart(state.weekPoints);
+}
 
 const groupKey=(m,mode)=>mode==='individual'?m.opponents:[mode==='pair'?[...m.opponents].sort().join(' + '):[...m.opponents].sort().join(' + ')+' | '+m.partner];
 function renderRematches(rows){
  const mode=$('opmode').value,groups=new Map();
  rows.forEach(m=>{const keys=groupKey(m,mode);keys.forEach(label=>{if(!groups.has(label))groups.set(label,[]);groups.get(label).push(m);});});
  const results=[...groups].map(([label,items])=>{
-  const arr=items.slice().sort(byTime);if(arr.length<2)return null;
-  const firstRound=`${arr[0].season}:${arr[0].round}`;
-  const baseline=arr.filter(m=>`${m.season}:${m.round}`===firstRound).sort((a,b)=>b.margin-a.margin)[0];
-  const later=arr.filter(m=>`${m.season}:${m.round}`!==firstRound);
-  if(!later.length)return null;
+  const arr=items.filter(m=>m.date).slice().sort(byTime);if(arr.length<2)return null;
+  const groupedWeeks=new Map();for(const m of arr){
+   const wk=keyDate(weekStart(m.date)),prev=groupedWeeks.get(wk);
+   if(!prev||m.margin>prev.margin)groupedWeeks.set(wk,m);
+  }
+  const weeklyBest=[...groupedWeeks.values()].sort(byTime);
+  if(weeklyBest.length<2)return null;
+  const baseline=weeklyBest[0];
+  const later=weeklyBest.slice(1);
   const best=later.slice().sort((a,b)=>b.margin-a.margin)[0],gain=best.margin-baseline.margin;
   if(gain<=0)return null;
   const type=baseline.win===false&&best.win?'패배를 승리로':baseline.margin< -2&&best.margin>=-2?'접전까지 따라잡음':'이전 최고기록 경신';
@@ -698,7 +766,10 @@ $('season').addEventListener('change',repopulate);$('format').addEventListener('
 ['from','to'].forEach(id=>$(id).addEventListener('change',repopulate));
 ['partnerfilter','opmode'].forEach(id=>$(id).addEventListener('change',render));
 $('reset').addEventListener('click',()=>{$('season').value='all';$('format').value='6';$('opmode').value='pair';$('partnerfilter').value='';$('from').value='';$('to').value='';repopulate();});
+$('chart-all').addEventListener('click',()=>{state.chartScope='all';renderChart(state.weekPoints);});
+$('chart-recent').addEventListener('click',()=>{state.chartScope='recent';renderChart(state.weekPoints);});
 $('week-prev').addEventListener('click',()=>moveWeek(-1));$('week-next').addEventListener('click',()=>moveWeek(1));
+$('chart').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();moveWeek(e.key==='ArrowLeft'?-1:1);}});
 
 $('reload').addEventListener('click',load);
 $('sample').addEventListener('click',()=>{state.matches=sampleMatches();state.genderMap={};applyEligibleMatches();state.profiles={};state.sample=true;$('season').value='all';$('format').value='6';$('from').value='';$('to').value='';$('partnerfilter').value='';repopulate();choosePlayer('가람',false);setStatus('예시 모드: 가람 등의 가상 경기 기록');});
