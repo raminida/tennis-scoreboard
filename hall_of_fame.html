@@ -169,9 +169,89 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
 }
 @media(max-width:360px){.page-hero h1{font-size:25px!important}.record-player,.award-winner{font-size:17px!important}.stat-title{font-size:11px!important}.season-tabs .tab-btn{font-size:10px!important}}
 
+
+/* ================================================================
+   HOSU OPEN - PC 공통 네비게이션 (모바일 기존 하단 메뉴 유지)
+   데스크톱: 화면 상단의 6개 메뉴. 클릭 후 현재 메뉴 하이라이트.
+   ================================================================ */
+.desktop-site-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+    position: sticky;
+    top: 9px;
+    z-index: 3900;
+    width: calc(100% - 116px);
+    max-width: 1080px;
+    margin: 6px auto 18px;
+    padding: 8px;
+    border: 1px solid var(--border-color, var(--border, var(--line, #dce5eb)));
+    border-radius: 17px;
+    background: var(--surface-color, var(--surface, var(--card, #ffffff)));
+    box-shadow: 0 6px 24px rgba(13, 50, 70, .11);
+    font-family: 'Noto Sans KR', sans-serif;
+    box-sizing: border-box;
+}
+.desktop-site-nav a {
+    min-width: 0;
+    min-height: 49px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 5px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: var(--text-secondary-color, var(--text-sec, var(--muted, #667889)));
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -.035em;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease;
+    box-sizing: border-box;
+}
+.desktop-site-nav a .desktop-nav-icon {
+    font-size: 19px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.desktop-site-nav a:hover,
+.desktop-site-nav a:focus-visible {
+    background: var(--tint, rgba(2,132,199,.1));
+    color: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    outline: none;
+}
+.desktop-site-nav a.current,
+.desktop-site-nav a[aria-current="page"] {
+    background: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    color: #ffffff;
+    border-color: transparent;
+}
+.desktop-site-nav a.current:hover,
+.desktop-site-nav a[aria-current="page"]:focus-visible {color:#ffffff;}
+@media (min-width: 701px) and (max-width: 900px) {
+    .desktop-site-nav {gap: 3px; padding: 6px;}
+    .desktop-site-nav a {font-size: 11px; gap: 3px; padding: 8px 3px;}
+    .desktop-site-nav a .desktop-nav-icon {font-size: 16px;}
+}
+@media (max-width: 700px) {
+    .desktop-site-nav {display: none !important;}
+}
+
 </style>
 </head>
 <body>
+<nav class="desktop-site-nav" aria-label="호수오픈 PC 페이지 이동">
+<a href="index.html"><span class="desktop-nav-icon" aria-hidden="true">🎾</span><span>경기입력</span></a>
+<a href="growth.html"><span class="desktop-nav-icon" aria-hidden="true">📈</span><span>성장기록</span></a>
+<a href="h2h.html"><span class="desktop-nav-icon" aria-hidden="true">👤</span><span>개인기록</span></a>
+<a href="partner.html"><span class="desktop-nav-icon" aria-hidden="true">🤝</span><span>파트너</span></a>
+<a href="dash.html"><span class="desktop-nav-icon" aria-hidden="true">📊</span><span>대시보드</span></a>
+<a href="hall_of_fame.html" class="current" aria-current="page"><span class="desktop-nav-icon" aria-hidden="true">🏆</span><span>명예전당</span></a>
+</nav>
+
     <div class="container">
         <div class="page-hero"><span class="eyebrow">HOSU OPEN · LEGACY</span><h1>명예의전당</h1><p>시즌별 우승과 역대 최고 기록</p></div>
         <div class="growth-cta"><div><h2>지난 시즌의 기록과 새로운 도전</h2><p>역대 최다 우승, 최고 MMR, 시즌 MVP는 이곳에 보존합니다. 지금의 테니스 여정은 점수 차와 파트너 성장으로 살펴보세요.</p></div><a class="growth-link" href="growth.html?season=all">나의 성장 이야기</a></div>

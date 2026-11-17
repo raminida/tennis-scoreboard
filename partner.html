@@ -208,9 +208,89 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
 }
 @media(max-width:360px){.page-hero h1{font-size:25px!important}.record-player,.award-winner{font-size:17px!important}.stat-title{font-size:11px!important}.season-tabs .tab-btn{font-size:10px!important}}
 
+
+/* ================================================================
+   HOSU OPEN - PC 공통 네비게이션 (모바일 기존 하단 메뉴 유지)
+   데스크톱: 화면 상단의 6개 메뉴. 클릭 후 현재 메뉴 하이라이트.
+   ================================================================ */
+.desktop-site-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+    position: sticky;
+    top: 9px;
+    z-index: 3900;
+    width: calc(100% - 116px);
+    max-width: 1080px;
+    margin: 6px auto 18px;
+    padding: 8px;
+    border: 1px solid var(--border-color, var(--border, var(--line, #dce5eb)));
+    border-radius: 17px;
+    background: var(--surface-color, var(--surface, var(--card, #ffffff)));
+    box-shadow: 0 6px 24px rgba(13, 50, 70, .11);
+    font-family: 'Noto Sans KR', sans-serif;
+    box-sizing: border-box;
+}
+.desktop-site-nav a {
+    min-width: 0;
+    min-height: 49px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 5px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: var(--text-secondary-color, var(--text-sec, var(--muted, #667889)));
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -.035em;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease;
+    box-sizing: border-box;
+}
+.desktop-site-nav a .desktop-nav-icon {
+    font-size: 19px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.desktop-site-nav a:hover,
+.desktop-site-nav a:focus-visible {
+    background: var(--tint, rgba(2,132,199,.1));
+    color: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    outline: none;
+}
+.desktop-site-nav a.current,
+.desktop-site-nav a[aria-current="page"] {
+    background: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    color: #ffffff;
+    border-color: transparent;
+}
+.desktop-site-nav a.current:hover,
+.desktop-site-nav a[aria-current="page"]:focus-visible {color:#ffffff;}
+@media (min-width: 701px) and (max-width: 900px) {
+    .desktop-site-nav {gap: 3px; padding: 6px;}
+    .desktop-site-nav a {font-size: 11px; gap: 3px; padding: 8px 3px;}
+    .desktop-site-nav a .desktop-nav-icon {font-size: 16px;}
+}
+@media (max-width: 700px) {
+    .desktop-site-nav {display: none !important;}
+}
+
 </style>
 </head>
 <body>
+<nav class="desktop-site-nav" aria-label="호수오픈 PC 페이지 이동">
+<a href="index.html"><span class="desktop-nav-icon" aria-hidden="true">🎾</span><span>경기입력</span></a>
+<a href="growth.html"><span class="desktop-nav-icon" aria-hidden="true">📈</span><span>성장기록</span></a>
+<a href="h2h.html"><span class="desktop-nav-icon" aria-hidden="true">👤</span><span>개인기록</span></a>
+<a href="partner.html" class="current" aria-current="page"><span class="desktop-nav-icon" aria-hidden="true">🤝</span><span>파트너</span></a>
+<a href="dash.html"><span class="desktop-nav-icon" aria-hidden="true">📊</span><span>대시보드</span></a>
+<a href="hall_of_fame.html"><span class="desktop-nav-icon" aria-hidden="true">🏆</span><span>명예전당</span></a>
+</nav>
+
     <button class="theme-toggle" id="theme-toggle">☀️</button>
     <div class="container">
         <div class="page-hero"><span class="eyebrow">HOSU OPEN · DOUBLES</span><h1 id="main-title">함께 만든 경기 기록</h1><p>파트너별 경기 성과와 전적을 확인하세요.</p></div>
@@ -297,6 +377,29 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const auth = getAuth(app);
+    // 같은 페이지에서 시즌을 다시 선택하면 이미 받은 문서를 재사용한다.
+    const seasonDocPromises = new Map();
+    function readSeasonDocument(kind, season) {
+        const key = `${kind}:${season}`;
+        if (!seasonDocPromises.has(key)) {
+            const task = getDoc(doc(db, 'league', 'data', kind, season)).catch(error => {
+                seasonDocPromises.delete(key); // 연결 실패 시 재시도 가능
+                throw error;
+            });
+            seasonDocPromises.set(key, task);
+        }
+        return seasonDocPromises.get(key);
+    }
+    let partnerLoadToken = 0;
+        function syncDockSeasonLinks() {
+            document.querySelectorAll('.mobile-dock a, .desktop-site-nav a').forEach(link => {
+                const url = new URL(link.getAttribute('href'), document.baseURI);
+                if (/\/(?:index|h2h|partner|dash)\.html$/.test(url.pathname)) {
+                    url.searchParams.set('season', activeView);
+                    link.href = url.href;
+                }
+            });
+        }
 
 // 성장 분석 핵심 함수는 페이지 자체에 포함합니다. 별도 JS 파일 불필요.
 /* 호수오픈 성장 분석 공통 로직. Firestore 쓰기 없음. */
@@ -460,32 +563,39 @@ function sampleMatches() {
     }
 
     async function loadDataForView() {
+        const token = ++partnerLoadToken;
+        syncDockSeasonLinks();
         showToast('데이터를 불러오는 중입니다...');
         let scheduleDocs = [];
         let rankingDocs = [];
 
         if (activeView === 'alltime') {
             scheduleDocs = [
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V1)),
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V2)),
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V3)),
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V4))
+                readSeasonDocument('schedule', SEASON_V1),
+                readSeasonDocument('schedule', SEASON_V2),
+                readSeasonDocument('schedule', SEASON_V3),
+                readSeasonDocument('schedule', SEASON_V4)
             ];
             rankingDocs = [
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V1)),
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V2)),
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V3)),
-                getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V4))
+                readSeasonDocument('rankings', SEASON_V1),
+                readSeasonDocument('rankings', SEASON_V2),
+                readSeasonDocument('rankings', SEASON_V3),
+                readSeasonDocument('rankings', SEASON_V4)
             ];
         } else { 
-            scheduleDocs = [getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', activeView))];
-            rankingDocs = [getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', activeView))];
+            scheduleDocs = [readSeasonDocument('schedule', activeView)];
+            rankingDocs = [readSeasonDocument('rankings', activeView)];
         }
 
         try {
             const fallbackSnap={exists:()=>false,data:()=>({players:[],matches:[]})};
-            const scheduleSnaps = (await Promise.allSettled(scheduleDocs)).map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
-            const rankingSnaps = (await Promise.allSettled(rankingDocs)).map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
+            // 기존에는 일정 조회를 모두 기다린 뒤 순위를 조회했다. 두 요청을 병렬화.
+            const [scheduleResults, rankingResults] = await Promise.all([
+                Promise.allSettled(scheduleDocs), Promise.allSettled(rankingDocs)
+            ]);
+            if (token !== partnerLoadToken) return; // 빠른 시즌 전환 시 이전 응답 무시
+            const scheduleSnaps = scheduleResults.map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
+            const rankingSnaps = rankingResults.map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
             
             allMatches = scheduleSnaps.flatMap(snap => snap.exists() ? (snap.data().matches||[]) : []);
             const seasonsForData = activeView === 'alltime' ? ['v1','v2','v3','v4'] : [activeView];
@@ -556,7 +666,8 @@ function sampleMatches() {
         }
 
         allMatches.forEach(match => {
-            if (!match.score || !/^\d+-\d+$/.test(match.score)) return;
+            if (!Array.isArray(match.players) || match.players.length < 4 ||
+                !match.score || !/^\d+-\d+$/.test(match.score)) return;
             const [score1, score2] = match.score.split('-').map(Number);
             const team1 = [cleanName(match.players[0]), cleanName(match.players[1])];
             const team2 = [cleanName(match.players[2]), cleanName(match.players[3])];
@@ -602,20 +713,20 @@ function sampleMatches() {
             return;
         }
 
-        rankings.forEach((stats, index) => {
-            const row = tableBody.insertRow();
-            row.dataset.pair = stats.pair;
-            row.innerHTML = `
+        // 각 행에 insertRow/innerHTML을 반복하면 데이터가 많을 때 레이아웃 재계산이 반복된다.
+        const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c =>
+            ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        tableBody.innerHTML = rankings.map((stats, index) => `
+            <tr data-pair="${escapeHTML(stats.pair)}">
                 <td class="rank-cell">${index + 1}</td>
-                <td>${stats.pair}</td>
+                <td>${escapeHTML(stats.pair)}</td>
                 <td>${stats.chemistryScore.toFixed(2)}</td>
                 <td>${stats.matches}</td>
                 <td>${stats.wins}</td>
                 <td>${stats.losses}</td>
                 <td class="win-rate">${stats.winRate.toFixed(1)}%</td>
                 <td class="${stats.avgGameDiff > 0 ? 'positive' : 'negative'}">${stats.avgGameDiff > 0 ? '+' : ''}${stats.avgGameDiff.toFixed(2)}</td>
-            `;
-        });
+            </tr>`).join('');
     }
 
     function handleSearch() {
@@ -716,20 +827,18 @@ function sampleMatches() {
             document.getElementById('dock-profile') && (document.getElementById('dock-profile').href=`h2h.html?player=${encodeURIComponent(remembered)}`);
         }
         
+        // URL로 특정 시즌에 들어올 때 통산 기록을 먼저 읽는 낭비를 제거.
+        const requestedSeason = new URLSearchParams(location.search).get('season');
+        if ([SEASON_V1,SEASON_V2,SEASON_V3,SEASON_V4,'alltime'].includes(requestedSeason)) {
+            activeView=requestedSeason;
+            document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===activeView));
+        }
         try {
             await signInAnonymously(auth);
             await loadDataForView();
         } catch(e) {
             console.error("Auth or data load failed", e);
             showToast("데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.");
-        }
-
-        const requestedSeason = new URLSearchParams(location.search).get('season');
-        if ([SEASON_V1,SEASON_V2,SEASON_V3,SEASON_V4,'alltime'].includes(requestedSeason)
-            && requestedSeason!==activeView) {
-            activeView=requestedSeason;
-            document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===activeView));
-            await loadDataForView();
         }
 
         // --- Event Listeners ---

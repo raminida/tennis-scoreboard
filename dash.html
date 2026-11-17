@@ -179,9 +179,89 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
 }
 @media(max-width:360px){.page-hero h1{font-size:25px!important}.record-player,.award-winner{font-size:17px!important}.stat-title{font-size:11px!important}.season-tabs .tab-btn{font-size:10px!important}}
 
+
+/* ================================================================
+   HOSU OPEN - PC 공통 네비게이션 (모바일 기존 하단 메뉴 유지)
+   데스크톱: 화면 상단의 6개 메뉴. 클릭 후 현재 메뉴 하이라이트.
+   ================================================================ */
+.desktop-site-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+    position: sticky;
+    top: 9px;
+    z-index: 3900;
+    width: calc(100% - 116px);
+    max-width: 1080px;
+    margin: 6px auto 18px;
+    padding: 8px;
+    border: 1px solid var(--border-color, var(--border, var(--line, #dce5eb)));
+    border-radius: 17px;
+    background: var(--surface-color, var(--surface, var(--card, #ffffff)));
+    box-shadow: 0 6px 24px rgba(13, 50, 70, .11);
+    font-family: 'Noto Sans KR', sans-serif;
+    box-sizing: border-box;
+}
+.desktop-site-nav a {
+    min-width: 0;
+    min-height: 49px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 5px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: var(--text-secondary-color, var(--text-sec, var(--muted, #667889)));
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -.035em;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease;
+    box-sizing: border-box;
+}
+.desktop-site-nav a .desktop-nav-icon {
+    font-size: 19px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.desktop-site-nav a:hover,
+.desktop-site-nav a:focus-visible {
+    background: var(--tint, rgba(2,132,199,.1));
+    color: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    outline: none;
+}
+.desktop-site-nav a.current,
+.desktop-site-nav a[aria-current="page"] {
+    background: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    color: #ffffff;
+    border-color: transparent;
+}
+.desktop-site-nav a.current:hover,
+.desktop-site-nav a[aria-current="page"]:focus-visible {color:#ffffff;}
+@media (min-width: 701px) and (max-width: 900px) {
+    .desktop-site-nav {gap: 3px; padding: 6px;}
+    .desktop-site-nav a {font-size: 11px; gap: 3px; padding: 8px 3px;}
+    .desktop-site-nav a .desktop-nav-icon {font-size: 16px;}
+}
+@media (max-width: 700px) {
+    .desktop-site-nav {display: none !important;}
+}
+
 </style>
 </head>
 <body>
+<nav class="desktop-site-nav" aria-label="호수오픈 PC 페이지 이동">
+<a href="index.html"><span class="desktop-nav-icon" aria-hidden="true">🎾</span><span>경기입력</span></a>
+<a href="growth.html"><span class="desktop-nav-icon" aria-hidden="true">📈</span><span>성장기록</span></a>
+<a href="h2h.html"><span class="desktop-nav-icon" aria-hidden="true">👤</span><span>개인기록</span></a>
+<a href="partner.html"><span class="desktop-nav-icon" aria-hidden="true">🤝</span><span>파트너</span></a>
+<a href="dash.html" class="current" aria-current="page"><span class="desktop-nav-icon" aria-hidden="true">📊</span><span>대시보드</span></a>
+<a href="hall_of_fame.html"><span class="desktop-nav-icon" aria-hidden="true">🏆</span><span>명예전당</span></a>
+</nav>
+
     <button class="theme-toggle" id="theme-toggle">☀️</button>
     <div class="container">
         <div class="page-hero"><span class="eyebrow">HOSU OPEN · DATA</span><h1 id="main-title">테니스 대시보드</h1><p>시즌별 경기 추이와 주요 기록</p></div>
@@ -245,6 +325,40 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
 
         let mmrChart, allPlayersData = [], fullMmrHistory = [];
         let activeView = CURRENT_SEASON_VERSION;
+        // 중복 시즌 조회를 막고 기록 로드가 느려도 탭 이동은 즉시 반응하게 한다.
+        const dashboardDocs = new Map();
+        const dashboardHistories = new Map();
+        let dashboardRequestToken = 0;
+        function syncDockSeasonLinks() {
+            document.querySelectorAll('.mobile-dock a, .desktop-site-nav a').forEach(link => {
+                const url = new URL(link.getAttribute('href'), document.baseURI);
+                if (/\/(?:index|h2h|partner|dash)\.html$/.test(url.pathname)) {
+                    url.searchParams.set('season', activeView);
+                    link.href = url.href;
+                }
+            });
+        }
+        function readSeasonDocument(kind, id) {
+            const key = `${kind}:${id}`;
+            if (!dashboardDocs.has(key)) {
+                const promise = getDoc(doc(db, BASE_COLLECTION, 'data', kind, id))
+                    .catch(err => { dashboardDocs.delete(key); throw err; });
+                dashboardDocs.set(key, promise);
+            }
+            return dashboardDocs.get(key);
+        }
+        function readSeasonHistory(id) {
+            if (!dashboardHistories.has(id)) {
+                const path = id === 'v1' ? 'rankingHistory' : `rankingHistory-${id}`;
+                // 역대 최고점과 발전상 통계를 훼손하지 않기 위해 과거 기록을 자르지 않는다.
+                const promise = getDocs(query(
+                    collection(db, BASE_COLLECTION, 'data', path), orderBy('createdAt', 'asc')
+                )).then(snapshot => snapshot.docs.map(d => d.data()))
+                  .catch(err => { dashboardHistories.delete(id); throw err; });
+                dashboardHistories.set(id, promise);
+            }
+            return dashboardHistories.get(id);
+        }
 
         const normalizePlayerName = name => name ? name.replace(/\*/g, '').trim() : '';
         const totalGames = player => parseInt(player.wins || 0) + parseInt(player.losses || 0);
@@ -300,15 +414,20 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 const cleanName = normalizePlayerName(name).replace(/\./g, '_');
                 const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
                 
-                const data = dateLabels.map(targetDate => {
-                    const snapshotsBefore = history
-                        .filter(h => h.createdAt && getJsDate(h.createdAt) <= targetDate && h[cleanName] !== undefined);
-                    
-                    if (snapshotsBefore.length > 0) {
-                        return snapshotsBefore[snapshotsBefore.length - 1][cleanName];
+                // 이미 시간순인 히스토리를 한 번만 통과한다 (기존 날짜마다 전체 filter 제거).
+                const data = [];
+                let cursor = 0, lastValue = null;
+                for (const targetDate of dateLabels) {
+                    const until = targetDate.getTime();
+                    while (cursor < history.length) {
+                        const snapshot = history[cursor];
+                        const stamp = getJsDate(snapshot.createdAt)?.getTime();
+                        if (stamp != null && stamp > until) break;
+                        if (typeof snapshot[cleanName] === 'number') lastValue = snapshot[cleanName];
+                        cursor++;
                     }
-                    return null;
-                });
+                    data.push(lastValue);
+                }
 
                 return {
                     label: name, data,
@@ -558,110 +677,118 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
         };
 
         const loadDashboard = async () => {
-            showToast('데이터를 불러오는 중입니다...');
+            const token = ++dashboardRequestToken;
+            const view = activeView;
+            syncDockSeasonLinks();
+            const seasonIds = view === 'alltime' ? ['v1','v2','v3','v4'] : [view];
+            fullMmrHistory = [];
+            if (mmrChart) { mmrChart.destroy(); mmrChart = null; }
+            const awardsGrid = document.querySelector('.awards-grid');
+            awardsGrid.innerHTML = '<p style="color:var(--text-sec)">경기 통계를 불러오는 중입니다...</p>';
+            const selector = document.getElementById('mmr-player-select');
+            selector.replaceChildren();
+            document.getElementById('main-title').textContent = view === 'alltime'
+                ? '통산 기록 대시보드' : `${SEASONS[view].name} 대시보드`;
+            document.getElementById('awards-title').textContent = view === 'alltime'
+                ? '🏆 통산 기록 어워드' : `🏆 ${SEASONS[view].name} 어워드`;
+            document.getElementById('mmr-chart-title').textContent = view === 'alltime'
+                ? 'MMR 히스토리 (최근 1년)' : 'MMR 히스토리 (최근 2개월)';
+
             try {
-                let seasonVersion = activeView;
-                
-                if (activeView === 'alltime') {
-                    document.getElementById('main-title').textContent = '통산 기록 대시보드';
-                    document.getElementById('awards-title').textContent = '🏆 통산 기록 어워드';
-                    document.getElementById('mmr-chart-title').textContent = 'MMR 히스토리 (최근 1년)';
-                    
-                    const seasonIds = ['v1','v2','v3','v4'];
-                    const [rankSnaps, scheduleSnaps, historySnaps] = await Promise.all([
-                        Promise.all(seasonIds.map(id => getDoc(doc(db,BASE_COLLECTION,'data','rankings',id)))),
-                        Promise.all(seasonIds.map(id => getDoc(doc(db,BASE_COLLECTION,'data','schedule',id)))),
-                        Promise.all(seasonIds.map(id => getDocs(query(
-                            collection(db,BASE_COLLECTION,'data',id==='v1'?'rankingHistory':`rankingHistory-${id}`),
-                            orderBy('createdAt','asc')))))
-                    ]);
-                    const allMatches = scheduleSnaps.flatMap(snap => snap.exists() ? (snap.data().matches || []) : []);
-                    fullMmrHistory = historySnaps.flatMap(snap => snap.docs.map(d=>d.data()))
-                        .sort((a,b)=>getJsDate(a.createdAt)-getJsDate(b.createdAt));
-
-                    const cumulativeStats = {};
+                // 1단계: 경기/순위부터 병렬 로딩해 화면을 먼저 열어준다.
+                const [rankSnaps, scheduleSnaps] = await Promise.all([
+                    Promise.all(seasonIds.map(id => readSeasonDocument('rankings', id))),
+                    Promise.all(seasonIds.map(id => readSeasonDocument('schedule', id)))
+                ]);
+                if (token !== dashboardRequestToken) return;
+                const allMatches = scheduleSnaps.flatMap(snap => snap.exists() ? (snap.data().matches || []) : []);
+                let previewPeakMmrs = null;
+                if (view === 'alltime') {
+                    const cumulativeStats = new Map();
                     allMatches.forEach(match => {
-                        if (!match.score || !match.players || match.players.length < 4) return;
+                        if (!match?.score || !Array.isArray(match.players) || match.players.length < 4 ||
+                            !/^\d+-\d+$/.test(match.score)) return;
                         const [score1, score2] = match.score.split('-').map(Number);
-                        const winners = (score1 > score2 ? match.players.slice(0, 2) : match.players.slice(2, 4)).map(p => normalizePlayerName(p));
-                        const losers = (score1 > score2 ? match.players.slice(2, 4) : match.players.slice(0, 2)).map(p => normalizePlayerName(p));
-                        
-                        match.players.forEach(p => {
-                            const name = normalizePlayerName(p);
-                            if (name && !cumulativeStats[name]) {
-                                cumulativeStats[name] = { name, wins: 0, losses: 0, isFemale: p.includes('*') };
-                            }
+                        if (score1 === score2) return;
+                        match.players.forEach(raw => {
+                            const name = normalizePlayerName(raw);
+                            if (!name) return;
+                            if (!cumulativeStats.has(name)) cumulativeStats.set(name, {
+                                name, wins: 0, losses: 0, isFemale: raw.includes('*'), mmr: 1500
+                            });
+                            if (raw.includes('*')) cumulativeStats.get(name).isFemale = true;
                         });
-
-                        winners.forEach(w => { if(w) cumulativeStats[w].wins++; });
-                        losers.forEach(l => { if(l) cumulativeStats[l].losses++; });
+                        const winners = score1 > score2 ? match.players.slice(0,2) : match.players.slice(2,4);
+                        const losers = score1 > score2 ? match.players.slice(2,4) : match.players.slice(0,2);
+                        winners.forEach(raw => { const p=cumulativeStats.get(normalizePlayerName(raw)); if(p)p.wins++; });
+                        losers.forEach(raw => { const p=cumulativeStats.get(normalizePlayerName(raw)); if(p)p.losses++; });
                     });
-                    
-                    fullMmrHistory = [...historyDataV1, ...historyDataV2, ...historyDataV3].sort((a,b) => getJsDate(a.createdAt) - getJsDate(b.createdAt));
-                    
-                    const peakMmrs = {};
-                    fullMmrHistory.forEach(snapshot => {
-                        Object.keys(snapshot).forEach(key => {
-                            if (key !== 'createdAt') {
-                                const playerName = key.replace(/_/g, '.');
-                                const currentMmr = snapshot[key];
-                                if (!peakMmrs[playerName] || currentMmr > peakMmrs[playerName]) {
-                                    peakMmrs[playerName] = currentMmr;
-                                }
-                            }
+                    previewPeakMmrs = new Map();
+                    rankSnaps.forEach(snap => {
+                        if (!snap.exists()) return;
+                        (snap.data().players || []).forEach(p => {
+                            const name = normalizePlayerName(p.name);
+                            if (!name) return;
+                            const previous = previewPeakMmrs.get(name) || 1500;
+                            previewPeakMmrs.set(name, Math.max(previous, Number(p.mmr) || 1500));
+                            const current = cumulativeStats.get(name);
+                            if (current && p.isFemale) current.isFemale = true;
                         });
                     });
-
-                    allPlayersData = Object.values(cumulativeStats);
-                    allPlayersData.forEach(p => {
-                        p.mmr = peakMmrs[p.name] || 1500;
-                    });
-
-                    calculateAndRenderAwards(allPlayersData, fullMmrHistory, allMatches, 'alltime');
-                    setupMmrPlayerSelector(allPlayersData);
-                    
+                    allPlayersData = [...cumulativeStats.values()];
+                    allPlayersData.forEach(p => p.mmr = previewPeakMmrs.get(p.name) || 1500);
                 } else {
-                    document.getElementById('main-title').textContent = `${SEASONS[seasonVersion].name} 대시보드`;
-                    document.getElementById('awards-title').textContent = `🏆 ${SEASONS[seasonVersion].name} 어워드`;
-                    document.getElementById('mmr-chart-title').textContent = 'MMR 히스토리 (최근 2개월)';
-
-                    const rankingsSnap = await getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', seasonVersion));
-                    const scheduleSnap = await getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', seasonVersion));
-                    
-                    let historyPath = seasonVersion === 'v1' ? `rankingHistory` : `rankingHistory-${seasonVersion}`;
-                    const historyQuery = query(collection(db, BASE_COLLECTION, 'data', historyPath), orderBy('createdAt', 'asc'));
-                    const historyCollectionSnap = await getDocs(historyQuery);
-                    
-                    if (!rankingsSnap.exists()) {
-                        allPlayersData=[];fullMmrHistory=[];
-                        document.querySelector('.awards-grid').innerHTML = '<p>2026/27 겨울시즌 개막 전입니다. 첫 경기를 저장하고 메인에서 순위를 업데이트하면 통계가 나타납니다.</p>';
-                        document.getElementById('mmr-player-select').innerHTML='';
-                        if (mmrChart) {mmrChart.destroy();mmrChart=null;}
+                    if (!rankSnaps[0].exists()) {
+                        allPlayersData = [];
+                        awardsGrid.textContent = '아직 순위 데이터가 없습니다. 메인에서 경기 저장 후 순위를 업데이트해 주세요.';
                         return;
                     }
-                    
-                    allPlayersData = rankingsSnap.data().players || [];
-                    const scheduleMatches = scheduleSnap.exists() ? scheduleSnap.data().matches || [] : [];
-                    fullMmrHistory = historyCollectionSnap.docs.map(d => d.data());
-                    
-                    calculateAndRenderAwards(allPlayersData, fullMmrHistory, scheduleMatches, activeView);
-                    setupMmrPlayerSelector(allPlayersData);
+                    allPlayersData = rankSnaps[0].data().players || [];
                 }
+                setupMmrPlayerSelector(allPlayersData);
+                calculateAndRenderAwards(allPlayersData, [], allMatches, view);
+                if (!awardsGrid.children.length) awardsGrid.textContent = '표시할 경기 기록이 없습니다.';
 
-                if (fullMmrHistory.length > 0 && allPlayersData.length > 0) {
-                    const topPlayers = [...allPlayersData]
-                        .filter(p => totalGames(p) > 0)
-                        .sort((a, b) => (b.mmr || 1500) - (a.mmr || 1500))
-                        .slice(0, 3)
-                        .map(p => p.name);
-                    
-                    const timeRange = activeView === 'alltime' ? 12 : 2;
-                    renderMmrChart(fullMmrHistory, topPlayers, timeRange);
-                }
-
-            } catch (e) {
-                console.error("대시보드 로드 실패:", e);
-                showToast("데이터 로드 실패! 콘솔을 확인하세요.");
+                // 2단계: 대량 히스토리는 뒤에서 요청. 기록이 많아도 페이지 이동과
+                // 대시보드의 첫 화면이 기다리거나 이전 시즌 응답에 덮이지 않도록 분리한다.
+                // 0ms 지연은 브라우저에 첫 화면을 그릴 시간을 양보하기 위한 것이다.
+                setTimeout(async () => {
+                    if (token !== dashboardRequestToken) return;
+                    try {
+                        const histories = await Promise.all(seasonIds.map(readSeasonHistory));
+                        if (token !== dashboardRequestToken) return;
+                        fullMmrHistory = histories.flat().filter(h => h?.createdAt)
+                            .sort((a,b) => getJsDate(a.createdAt) - getJsDate(b.createdAt));
+                        if (view === 'alltime') {
+                            // 전체 히스토리 기준으로 실제 역대 최고 MMR을 계산한다.
+                            const peaks = new Map(previewPeakMmrs);
+                            fullMmrHistory.forEach(snapshot => {
+                                Object.entries(snapshot).forEach(([key, val]) => {
+                                    if (key === 'createdAt' || typeof val !== 'number') return;
+                                    const name = key.replace(/_/g, '.');
+                                    peaks.set(name, Math.max(val, peaks.get(name) || 1500));
+                                });
+                            });
+                            allPlayersData.forEach(p => p.mmr = peaks.get(p.name) || 1500);
+                        }
+                        calculateAndRenderAwards(allPlayersData, fullMmrHistory, allMatches, view);
+                        const selected = Array.from(selector.selectedOptions).map(opt => opt.value);
+                        const topPlayers = [...allPlayersData]
+                            .filter(p => totalGames(p) > 0)
+                            .sort((a,b)=>(b.mmr || 1500)-(a.mmr || 1500)).slice(0,3).map(p=>p.name);
+                        renderMmrChart(fullMmrHistory, selected.length ? selected : topPlayers,
+                            view === 'alltime' ? 12 : 2);
+                    } catch(error) {
+                        if (token !== dashboardRequestToken) return;
+                        console.error('MMR 히스토리 로드 실패:', error);
+                        showToast('경기 통계는 표시됐지만 MMR 기록을 가져오지 못했습니다.');
+                    }
+                }, 0);
+            } catch (error) {
+                if (token !== dashboardRequestToken) return;
+                console.error('대시보드 로드 실패:', error);
+                awardsGrid.textContent = '경기 데이터를 불러오지 못했습니다. 네트워크를 확인해 주세요.';
+                showToast('데이터 로드 실패!');
             }
         };
 

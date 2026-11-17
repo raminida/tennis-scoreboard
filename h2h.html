@@ -289,9 +289,89 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
 .achievement-badge{border-radius:999px!important;box-shadow:none!important;font-size:11px!important;padding:6px 10px!important;font-weight:800!important}
 .achievement-badges-container{gap:6px!important}
 @media(max-width:700px){.achievement-badge{padding:6px 8px!important;font-size:10px!important}}
+
+/* ================================================================
+   HOSU OPEN - PC 공통 네비게이션 (모바일 기존 하단 메뉴 유지)
+   데스크톱: 화면 상단의 6개 메뉴. 클릭 후 현재 메뉴 하이라이트.
+   ================================================================ */
+.desktop-site-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+    position: sticky;
+    top: 9px;
+    z-index: 3900;
+    width: calc(100% - 116px);
+    max-width: 1080px;
+    margin: 6px auto 18px;
+    padding: 8px;
+    border: 1px solid var(--border-color, var(--border, var(--line, #dce5eb)));
+    border-radius: 17px;
+    background: var(--surface-color, var(--surface, var(--card, #ffffff)));
+    box-shadow: 0 6px 24px rgba(13, 50, 70, .11);
+    font-family: 'Noto Sans KR', sans-serif;
+    box-sizing: border-box;
+}
+.desktop-site-nav a {
+    min-width: 0;
+    min-height: 49px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 5px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: var(--text-secondary-color, var(--text-sec, var(--muted, #667889)));
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -.035em;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease;
+    box-sizing: border-box;
+}
+.desktop-site-nav a .desktop-nav-icon {
+    font-size: 19px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.desktop-site-nav a:hover,
+.desktop-site-nav a:focus-visible {
+    background: var(--tint, rgba(2,132,199,.1));
+    color: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    outline: none;
+}
+.desktop-site-nav a.current,
+.desktop-site-nav a[aria-current="page"] {
+    background: var(--primary-color, var(--primary, var(--blue, #087d9b)));
+    color: #ffffff;
+    border-color: transparent;
+}
+.desktop-site-nav a.current:hover,
+.desktop-site-nav a[aria-current="page"]:focus-visible {color:#ffffff;}
+@media (min-width: 701px) and (max-width: 900px) {
+    .desktop-site-nav {gap: 3px; padding: 6px;}
+    .desktop-site-nav a {font-size: 11px; gap: 3px; padding: 8px 3px;}
+    .desktop-site-nav a .desktop-nav-icon {font-size: 16px;}
+}
+@media (max-width: 700px) {
+    .desktop-site-nav {display: none !important;}
+}
+
 </style>
 </head>
 <body>
+<nav class="desktop-site-nav" aria-label="호수오픈 PC 페이지 이동">
+<a href="index.html"><span class="desktop-nav-icon" aria-hidden="true">🎾</span><span>경기입력</span></a>
+<a href="growth.html"><span class="desktop-nav-icon" aria-hidden="true">📈</span><span>성장기록</span></a>
+<a href="h2h.html" class="current" aria-current="page"><span class="desktop-nav-icon" aria-hidden="true">👤</span><span>개인기록</span></a>
+<a href="partner.html"><span class="desktop-nav-icon" aria-hidden="true">🤝</span><span>파트너</span></a>
+<a href="dash.html"><span class="desktop-nav-icon" aria-hidden="true">📊</span><span>대시보드</span></a>
+<a href="hall_of_fame.html"><span class="desktop-nav-icon" aria-hidden="true">🏆</span><span>명예전당</span></a>
+</nav>
+
     <div class="container"><div class="page-hero"><span class="eyebrow">HOSU OPEN · PLAYER PROFILE</span><h1>나의 테니스 기록</h1><p>시즌별 전적 · 라이벌 · 파트너</p></div>
         <div class="profile-header">
             <div class="profile-chooser" id="profile-chooser">
@@ -520,6 +600,29 @@ function sampleMatches() {
   return normalizeMatches([{season:'v3',matches:raws}]).matches;
 }
 
+        // 동일한 시즌 문서를 다시 요청하지 않고 공유하여 개인기록 탭 전환을 빠르게 한다.
+        const profileDocPromises = new Map();
+        function readProfileDocument(kind, season) {
+            const key = `${kind}:${season}`;
+            if (!profileDocPromises.has(key)) {
+                const task = getDoc(doc(db, 'league', 'data', kind, season)).catch(err => {
+                    profileDocPromises.delete(key);
+                    throw err;
+                });
+                profileDocPromises.set(key, task);
+            }
+            return profileDocPromises.get(key);
+        }
+        let profileLoadToken = 0;
+        function syncDockSeasonLinks() {
+            document.querySelectorAll('.mobile-dock a, .desktop-site-nav a').forEach(link => {
+                const url = new URL(link.getAttribute('href'), document.baseURI);
+                if (/\/(?:index|h2h|partner|dash)\.html$/.test(url.pathname)) {
+                    url.searchParams.set('season', activeView);
+                    link.href = url.href;
+                }
+            });
+        }
         const BASE_COLLECTION = 'league';
         const SEASON_V4 = 'v4';
         const SEASON_V3 = 'v3';
@@ -549,7 +652,7 @@ function sampleMatches() {
         }
         async function loadProfileNameChoices(){
             const ids=['v4','v3','v2','v1'];
-            const settled=await Promise.allSettled(ids.map(id=>getDoc(doc(db,BASE_COLLECTION,'data','rankings',id))));
+            const settled=await Promise.allSettled(ids.map(id=>readProfileDocument('rankings',id)));
             const names=new Set();
             settled.forEach(result=>{if(result.status==='fulfilled'&&result.value.exists())
                 (result.value.data().players||[]).forEach(p=>{const n=String(p.name||'').replace(/\*/g,'').trim();if(n)names.add(n);});});
@@ -604,7 +707,7 @@ function sampleMatches() {
         };
 
         const getPlayerMatchHistory = (allMatches, allPlayersData, mainPlayerName) => {
-            const sortedMatches = allMatches.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            const sortedMatches = [...allMatches].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
             const playersState = {};
             allPlayersData.forEach(p => {
@@ -623,7 +726,7 @@ function sampleMatches() {
             const playerMatchResults = []; 
 
             sortedMatches.forEach(match => {
-                if (!match.players || match.players.length < 4 || !match.score.includes('-')) return;
+                if (!Array.isArray(match.players) || match.players.length < 4 || !/^\d+-\d+$/.test(match.score || '')) return;
 
                 const playerNames = match.players.map(p => p.replace(/\*/g, ''));
                 
@@ -734,13 +837,14 @@ function sampleMatches() {
             tbody.innerHTML = '';
             document.getElementById('match-history-title').textContent = showAll ? '전체 경기 기록' : '최근 10경기 기록';
             
-            const resultsToDisplay = showAll ? playerHistory : playerHistory.slice(-10);
+            const resultsToDisplay = (showAll ? playerHistory : playerHistory.slice(-10)).slice().reverse();
             if (resultsToDisplay.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="7">경기 기록이 없습니다.</td></tr>';
                 return;
             }
 
-            resultsToDisplay.reverse().forEach(result => {
+            // innerHTML += 반복은 기존 HTML 재파싱으로 O(n²) 렌더링 지연을 유발한다.
+            const htmlRows = resultsToDisplay.map(result => {
                 const mmrChangeClass = result.mmrChange >= 0 ? 'win' : 'loss';
                 const mmrChangeString = `${result.mmrChange >= 0 ? '+' : ''}${result.mmrChange} (${Math.round(result.newMMR)}점)`;
 
@@ -755,8 +859,9 @@ function sampleMatches() {
                         <td class="${mmrChangeClass}">${mmrChangeString}</td>
                     </tr>
                 `;
-                tbody.innerHTML += row;
+                return row;
             });
+            tbody.innerHTML = htmlRows.join('');
         };
 
         const setupH2H = (allMatches, allPlayers, mainPlayerName) => {
@@ -767,7 +872,8 @@ function sampleMatches() {
                 .map(p => `<option value="${p.name}">${p.name}</option>`)
                 .join('');
             
-            select.addEventListener('change', (e) => {
+            // 선수를 바꿀 때마다 핸들러가 누적되지 않도록 기존 핸들러 교체.
+            select.onchange = (e) => {
                 const opponentName = e.target.value;
                 if (!opponentName) {
                     document.getElementById('h2h-result').textContent = '상대를 선택하세요.';
@@ -793,7 +899,7 @@ function sampleMatches() {
                     }
                 });
                 document.getElementById('h2h-result').textContent = `${opponentName} 상대 전적: ${wins}승 ${losses}패`;
-            });
+            };
         };
 
         const calculateAndRenderRelationships = (allMatches, mainPlayerName) => {
@@ -801,6 +907,7 @@ function sampleMatches() {
             const MIN_MATCHES = 3;
 
             allMatches.forEach(match => {
+                if (!Array.isArray(match.players) || match.players.length < 4 || !/^\d+-\d+$/.test(match.score || '')) return;
                 const cleanPlayers = match.players.map(p => p.replace(/\*/g, ''));
                 if (!cleanPlayers.includes(mainPlayerName)) return;
 
@@ -1063,6 +1170,8 @@ function sampleMatches() {
 
 
         const loadProfileData = async () => {
+            const token = ++profileLoadToken;
+            syncDockSeasonLinks();
             const { mainPlayerName } = getParams();
             if (!mainPlayerName) {
                 document.getElementById('player-name').textContent = "위에서 선수를 선택하세요";
@@ -1075,23 +1184,28 @@ function sampleMatches() {
             let scheduleDocs = [];
 
             if (activeView === 'alltime') {
-                rankingDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V1))); 
-                rankingDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V2))); 
-                rankingDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V3)));
-                rankingDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V4))); 
-                scheduleDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V1))); 
-                scheduleDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V2))); 
-                scheduleDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V3)));
-                scheduleDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', SEASON_V4))); 
+                rankingDocs.push(readProfileDocument('rankings', SEASON_V1)); 
+                rankingDocs.push(readProfileDocument('rankings', SEASON_V2)); 
+                rankingDocs.push(readProfileDocument('rankings', SEASON_V3));
+                rankingDocs.push(readProfileDocument('rankings', SEASON_V4)); 
+                scheduleDocs.push(readProfileDocument('schedule', SEASON_V1)); 
+                scheduleDocs.push(readProfileDocument('schedule', SEASON_V2)); 
+                scheduleDocs.push(readProfileDocument('schedule', SEASON_V3));
+                scheduleDocs.push(readProfileDocument('schedule', SEASON_V4)); 
             } else { 
-                rankingDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', activeView)));
-                scheduleDocs.push(getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', activeView)));
+                rankingDocs.push(readProfileDocument('rankings', activeView));
+                scheduleDocs.push(readProfileDocument('schedule', activeView));
             }
 
             try {
                 const fallbackSnap={exists:()=>false,data:()=>({players:[],matches:[]})};
-                const rankingSnaps = (await Promise.allSettled(rankingDocs)).map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
-                const scheduleSnaps = (await Promise.allSettled(scheduleDocs)).map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
+                // 순위/일정을 동시에 요청하고, 연달아 바꾼 시즌의 옛 응답은 무시.
+                const [rankingResults, scheduleResults] = await Promise.all([
+                    Promise.allSettled(rankingDocs), Promise.allSettled(scheduleDocs)
+                ]);
+                if (token !== profileLoadToken) return;
+                const rankingSnaps = rankingResults.map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
+                const scheduleSnaps = scheduleResults.map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
 
                 const allPlayers = rankingSnaps.flatMap(snap => snap.exists() ? (snap.data().players || []) : []);
                 const allMatches = scheduleSnaps.flatMap(snap => snap.exists() ? (snap.data().matches || []) : []);
@@ -1123,7 +1237,7 @@ function sampleMatches() {
                 if (activeView === 'alltime') {
                     const cumulativeStats = {};
                     allMatches.forEach(match => {
-                        if (!match.players || match.players.length < 4 || !match.score.includes('-')) return;
+                        if (!Array.isArray(match.players) || match.players.length < 4 || !/^\d+-\d+$/.test(match.score || '')) return;
                         match.players.forEach((p, i) => {
                             const name = p.replace(/\*/g, '');
                             if (!cumulativeStats[name]) {
@@ -1276,6 +1390,7 @@ function sampleMatches() {
                if([...document.getElementById('profile-name-list').options].some(o=>o.value===entered))commit();
              });
              document.getElementById('profile-player-search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();}});
+             syncDockSeasonLinks();
              if(chosenPlayer){savePlayer(chosenPlayer);document.getElementById('dock-growth') && (document.getElementById('dock-growth').href=`growth.html?player=${encodeURIComponent(chosenPlayer)}`);document.getElementById('dock-partner') && (document.getElementById('dock-partner').href=`partner.html?player=${encodeURIComponent(chosenPlayer)}`);}
              try {
                 await signInAnonymously(auth);
