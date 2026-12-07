@@ -637,6 +637,13 @@ function sampleMatches() {
         }
     }
 
+    function completedPairScore(match) {
+        if (!Array.isArray(match.players) || match.players.length !== 4) return null;
+        const score = String(match.score || '').trim().match(/^(\d+)\s*-\s*(\d+)$/);
+        if (!score || Number(score[1]) === Number(score[2])) return null;
+        return [Number(score[1]), Number(score[2])];
+    }
+
     function calculateAllPairStats() {
         const partnerStats = {};
 
@@ -666,9 +673,9 @@ function sampleMatches() {
         }
 
         allMatches.forEach(match => {
-            if (!Array.isArray(match.players) || match.players.length < 4 ||
-                !match.score || !/^\d+-\d+$/.test(match.score)) return;
-            const [score1, score2] = match.score.split('-').map(Number);
+            const score = completedPairScore(match);
+            if (!score) return;
+            const [score1, score2] = score;
             const team1 = [cleanName(match.players[0]), cleanName(match.players[1])];
             const team2 = [cleanName(match.players[2]), cleanName(match.players[3])];
             const gameDiff = score1 - score2;
@@ -744,12 +751,14 @@ function sampleMatches() {
             return;
         }
 
-        const filteredMatches = allMatches.filter(match => {
+        const filteredMatches = allMatches.flatMap(match => {
+            const score = completedPairScore(match);
+            if (!score) return [];
             const normalizedPlayers = match.players.map(p => normalizeName(p));
             const p1Index = normalizedPlayers.indexOf(normP1);
             const p2Index = normalizedPlayers.indexOf(normP2);
-            if (p1Index === -1 || p2Index === -1) return false;
-            return Math.floor(p1Index / 2) === Math.floor(p2Index / 2);
+            if (p1Index < 0 || p2Index < 0 || Math.floor(p1Index / 2) !== Math.floor(p2Index / 2)) return [];
+            return [{match, score, p1Index}];
         });
         
         const resultsContainer = document.getElementById('search-results-container');
@@ -766,10 +775,9 @@ function sampleMatches() {
         }
 
         let wins = 0, losses = 0, totalGameDiff = 0;
-        filteredMatches.forEach(match => {
-            const p1Index = match.players.findIndex(p => normalizeName(p) === normP1);
+        filteredMatches.forEach(({match, score, p1Index}) => {
             const isTeam1 = p1Index < 2;
-            const [score1, score2] = match.score.split('-').map(Number);
+            const [score1, score2] = score;
             const isWinner = isTeam1 ? score1 > score2 : score2 > score1;
             const gameDiff = isTeam1 ? score1 - score2 : score2 - score1;
             

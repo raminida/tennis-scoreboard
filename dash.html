@@ -532,6 +532,14 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
             if (femaleMvpCandidates.length > 0) awards.mvpFemale.winner = { name: femaleMvpCandidates[0].name, value: `${Math.round(femaleMvpCandidates[0].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
             if (femaleMvpCandidates.length > 1) awards.mvpFemale.runnerUp = { name: femaleMvpCandidates[1].name, value: `${Math.round(femaleMvpCandidates[1].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
 
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            const recentCompletedMatches = view === 'alltime' ? [] : matches.filter(match => {
+                if (!(new Date(match.timestamp) > thirtyDaysAgo) || match.players?.length !== 4) return false;
+                const score = String(match.score || '').trim().match(/^(\d+)\s*-\s*(\d+)$/);
+                return !!score && Number(score[1]) !== Number(score[2]);
+            });
+
             playedPlayers.forEach(player => {
                 const cleanPlayerName = normalizePlayerName(player.name);
                 
@@ -545,9 +553,8 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 }
 
                 if(view !== 'alltime') {
-                    const thirtyDaysAgo = new Date();
-                    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-                    const recentMatches = matches.filter(m => new Date(m.timestamp) > thirtyDaysAgo && m.players.map(p => normalizePlayerName(p)).includes(cleanPlayerName));
+                    const recentMatches = recentCompletedMatches.filter(match =>
+                        match.players.some(name => normalizePlayerName(name) === cleanPlayerName));
                     
                     if (recentMatches.length >= 3) {
                         const recentWins = recentMatches.filter(m => {

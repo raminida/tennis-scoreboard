@@ -619,7 +619,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, serverTimestamp, writeBatch, onSnapshot, query, orderBy, limit, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, serverTimestamp, writeBatch, runTransaction, onSnapshot, query, orderBy, limit, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
 
         const firebaseConfig = {
            apiKey: "AIzaSyAlcszFYMqJjaJQHajx7K695zoeRS7PsxU",
@@ -649,6 +649,11 @@
         let allPlayersData = [];       // DB에 저장된 '통합(ALL)' 기준 플레이어 데이터 원본
         let currentRenderedData = [];  // 현재 화면/필터에 맞게 동적으로 계산되어 렌더링된 데이터
         let allMatchesData = [];
+        let renderedScheduleRounds = new Map();
+        const editedScheduleRows = new Map();
+        let scheduleEditorReady = false;
+        let scheduleSaveInProgress = false;
+        let currentRankingReady = false;
         let currentPotw = null;
         let activeView = CURRENT_SEASON_VERSION; 
         let scheduleUnsubscribe = null;
@@ -1221,94 +1226,147 @@
             game3Row.querySelector('.player2').value = p4;
             game3Row.querySelector('.player3').value = p2;
             game3Row.querySelector('.player4').value = p3;
+            markScheduleEdit(game2Row);
+            markScheduleEdit(game3Row);
             showToast('파트너가 자동으로 2, 3게임에 채워졌습니다.');
         };
         
+        const scheduleRowValue = match => ({
+            players: Array.from({length: 4}, (_, i) => String(match?.players?.[i] || '').trim()),
+            score: String(match?.score || '').trim(),
+            isFourPoint: !!match?.isFourPoint
+        });
+
+        const groupScheduleByRound = matches => {
+            const rounds = new Map();
+            matches.forEach(match => {
+                const round = Number(match.round);
+                if (!rounds.has(round)) rounds.set(round, []);
+                rounds.get(round).push(match);
+            });
+            return rounds;
+        };
+
+        const markScheduleEdit = (row, scoreEdited = false) => {
+            if (row) editedScheduleRows.set(row, scoreEdited || editedScheduleRows.get(row) === true);
+        };
+
+        const getScheduleEdits = () => [...editedScheduleRows].flatMap(([row, scoreEdited]) => {
+            const table = row.closest('.schedule-table');
+            if (!table || !row.isConnected) return [];
+            const round = Number(table.dataset.roundId);
+            const index = [...table.tBodies[0].rows].indexOf(row);
+            const before = scheduleRowValue(renderedScheduleRounds.get(round)?.[index]);
+            const value = {
+                players: ['player1', 'player2', 'player3', 'player4'].map(cls => row.querySelector('.' + cls).value.trim()),
+                score: scoreEdited ? row.querySelector('.score').value.trim() : before.score,
+                isFourPoint: row.querySelector('.is-four-point').checked
+            };
+            if (!value.score && value.players.every(name => !name)) value.isFourPoint = false;
+            return JSON.stringify(value) === JSON.stringify(before) ? [] : [{round, index, row, value}];
+        });
+
+        const mergeScheduleEdits = (matches, renderedRounds, edits, now) => {
+            const rounds = groupScheduleByRound(matches);
+            const editsByRound = groupScheduleByRound(edits);
+            const localDay = value => {
+                if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+                const date = value?.toDate?.() || new Date(value);
+                if (!value || Number.isNaN(date.getTime())) return null;
+                return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+                    .map(part => String(part).padStart(2, '0')).join('-');
+            };
+            const today = localDay(now);
+            for (const [round, roundEdits] of editsByRound) {
+                const stored = rounds.get(round) || [];
+                const rendered = renderedRounds.get(round) || [];
+                if (JSON.stringify(stored.map(scheduleRowValue)) !== JSON.stringify(rendered.map(scheduleRowValue))) {
+                    throw new Error(round + '회차가 다른 화면에서 수정되었습니다. 입력한 내용을 확인한 뒤 최신 일정을 열어 주세요.');
+                }
+                const updated = [...stored];
+                const timestamp = stored.find(match => match.timestamp)?.timestamp || now.toISOString();
+                for (const {index, value} of roundEdits) {
+                    updated[index] = value.players.every(Boolean)
+                        ? {...stored[index], round, ...value, timestamp: stored[index]?.timestamp || timestamp}
+                        : null;
+                }
+                const rows = updated.filter(Boolean);
+                const scoredBefore = stored.find(match => match.score);
+                const firstScoreAdded = !scoredBefore && rows.some(match => match.score);
+                const playedAt = scoredBefore?.playedAt || localDay(scoredBefore?.timestamp)
+                    || stored.find(match => match.playedAt)?.playedAt || localDay(stored[0]?.timestamp) || today;
+                rounds.set(round, rows.map(match => firstScoreAdded || !match.playedAt
+                    ? {...match, playedAt: firstScoreAdded ? today : playedAt}
+                    : match));
+            }
+            return [...rounds.entries()].sort(([a], [b]) => a - b).flatMap(([, matches]) => matches);
+        };
+
         const saveAllData = async () => {
-            if (!db) return showToast('DB 연결 실패!');
-            // 자동 하이픈 상태인 '6-'를 실제 경기 점수로 저장하지 않는다.
-            const unfinishedScore = [...document.querySelectorAll('.schedule-table tbody tr')]
-                .map(row => ({row, score:row.querySelector('.score')?.value.trim() || ''}))
-                .find(({row,score}) => score && !/^\d+\s*-\s*\d+$/.test(score) &&
-                    ['player1','player2','player3','player4'].every(cls => row.querySelector('.'+cls)?.value.trim()));
-            if (unfinishedScore) {
-                showToast('점수를 끝까지 입력해 주세요. 예: 6-4');
-                unfinishedScore.row.querySelector('.score').focus();
-                return;
+            if (activeView !== CURRENT_SEASON_VERSION) return showToast('현재 시즌 탭에서만 저장할 수 있습니다.');
+            if (!scheduleEditorReady || scheduleSaveInProgress) return;
+            const edits = getScheduleEdits();
+            if (!edits.length) return showToast('변경된 경기 일정이 없습니다.');
+            for (const {round, row, value} of edits) {
+                const names = value.players.map(name => name.replace(/\*/g, '').trim());
+                if (!value.score && value.players.every(name => !name)) continue;
+                if (names.some(name => !name) || new Set(names).size !== 4) {
+                    showToast(round + '회차에 서로 다른 선수 4명의 이름을 입력해 주세요.');
+                    row.querySelector('.player1').focus();
+                    return;
+                }
+                const score = value.score.match(/^(\d+)\s*-\s*(\d+)$/);
+                if (value.score && (!score || Number(score[1]) === Number(score[2]))) {
+                    showToast(round + '회차 점수를 확인해 주세요. 예: 6-4');
+                    row.querySelector('.score').focus();
+                    return;
+                }
+                if (score) value.score = Number(score[1]) + '-' + Number(score[2]);
             }
-            if (activeView !== CURRENT_SEASON_VERSION) { 
-                showToast('현재 시즌 탭에서만 저장할 수 있습니다.');
-                return;
-            }
+
+            const requestVersion = viewLoadVersion;
+            const baseline = renderedScheduleRounds;
             const allSaveButtons = document.querySelectorAll('.save-all-btn');
+            const previousButtonLabels = [...allSaveButtons].map(btn => btn.textContent);
+            const scheduleContainer = document.getElementById('schedule-container');
+            scheduleSaveInProgress = true;
+            scheduleContainer.inert = true;
             allSaveButtons.forEach(btn => { btn.disabled = true; btn.textContent = '저장 중...'; });
             try {
-                const scheduleDocRef = doc(db, BASE_COLLECTION, 'data', 'schedule', CURRENT_SEASON_VERSION);
-                const scheduleDoc = await getDoc(scheduleDocRef);
-                const existingTimestamps = new Map();
-                const scoredRoundDates = new Map();
-                const previousRows = scheduleDoc.exists() ? (scheduleDoc.data().matches || []) : [];
-                previousRows.forEach(match => {
-                    if (!existingTimestamps.has(match.round) && match.timestamp) existingTimestamps.set(match.round, match.timestamp);
-                    // 점수가 최초로 기록된 회차의 날짜를 보존하며, 수정 저장일로 덮어쓰지 않습니다.
-                    if (/^\d+\s*-\s*\d+$/.test(String(match.score || '')) && !scoredRoundDates.has(match.round)) {
-                        scoredRoundDates.set(match.round, match.playedAt || match.timestamp || null);
-                    }
+                const now = new Date();
+                const saveId = now.toISOString();
+                const scheduleRef = seasonDocument('schedule', CURRENT_SEASON_VERSION);
+                const saved = await runTransaction(db, async transaction => {
+                    const [scheduleDoc, rankingDocs] = await Promise.all([
+                        transaction.get(scheduleRef), readRankingDocuments(transaction)
+                    ]);
+                    const matches = scheduleDoc.data()?.matches || [];
+                    const merged = mergeScheduleEdits(matches, baseline, edits, now);
+                    transaction.set(scheduleRef, {matches: merged, lastUpdated: serverTimestamp()}, {merge: true});
+                    transaction.set(doc(leagueCollection('backups'), saveId), {schedule: merged, timestamp: serverTimestamp()});
+                    writeSeasonRanking(transaction, merged, rankingDocs, saveId);
+                    return merged;
                 });
-                const batch = writeBatch(db);
-                const scheduleData = [];
-                document.querySelectorAll('.schedule-table').forEach(table => {
-                    const roundId = parseInt(table.getAttribute('data-round-id'));
-                    const now = new Date();
-                    const nowIso = now.toISOString();
-                    const toLocalDay = value => {
-                        const d = new Date(value);
-                        return Number.isNaN(d.getTime()) ? null :
-                          [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
-                    };
-                    const isScoredNow = [...table.querySelectorAll('tbody tr')].some(row =>
-                        /^\d+\s*-\s*\d+$/.test(row.querySelector('.score')?.value?.trim() || '') &&
-                        ['player1','player2','player3','player4'].every(cls => row.querySelector('.' + cls)?.value?.trim()));
-                    const priorScoredDate = scoredRoundDates.get(roundId);
-                    // 회차의 실제 첫 스코어 저장 날짜: 수동 입력 없이 오늘로 자동 입력.
-                    const playedAt = priorScoredDate ? toLocalDay(priorScoredDate)
-                        : isScoredNow ? toLocalDay(now)
-                        : (existingTimestamps.has(roundId) ? toLocalDay(existingTimestamps.get(roundId)) : toLocalDay(now));
-                    const roundTimestamp = existingTimestamps.get(roundId) || nowIso;
-                    table.querySelectorAll('tbody tr').forEach(row => {
-                        const players = ['player1', 'player2', 'player3', 'player4'].map(cls => row.querySelector(`.${cls}`).value.trim());
-                        const score = row.querySelector('.score').value.trim();
-                        const isFourPoint = row.querySelector('.is-four-point').checked;
-                        if (players.every(p => p)) {
-                            scheduleData.push({ round: roundId, players, score, isFourPoint, timestamp: roundTimestamp, playedAt });
-                        }
-                    });
-                });
-                batch.set(scheduleDocRef, { matches: scheduleData, lastUpdated: serverTimestamp() }, { merge: true });
-                if (scheduleData.length > 0) {
-                    const backupTimestamp = new Date().toISOString();
-                    const backupDocRef = doc(collection(db, BASE_COLLECTION, 'data', `backups-${CURRENT_SEASON_VERSION}`), backupTimestamp);
-                    batch.set(backupDocRef, { schedule: scheduleData, timestamp: serverTimestamp() });
+                cachedRankingHistory = null;
+                if (requestVersion === viewLoadVersion) {
+                    allMatchesData = saved;
+                    processAndRenderSchedule(saved);
+                    if (currentFilter !== 'all') renderCurrentSeasonFilter();
                 }
-                await batch.commit();
-                showToast("경기 일정 저장 및 백업 완료!");
-                
-                cachedRankingHistory = null; 
-            } catch (e) {
-                showToast(`일정 저장 실패: ${e.message || '알 수 없는 오류'}`);
-                console.error("Save error:", e);
+                showToast('경기 일정과 순위를 저장했습니다.');
+            } catch (error) {
+                showToast('저장 실패. ' + error.message);
+                console.error('Schedule save failed:', error);
             } finally {
-                allSaveButtons.forEach(btn => {
+                scheduleSaveInProgress = false;
+                scheduleContainer.inert = false;
+                allSaveButtons.forEach((btn, index) => {
                     btn.disabled = false;
-                    if (btn.closest('.section > .save-all-btn')) {
-                        btn.textContent = '모든 데이터 저장';
-                    } else {
-                        btn.textContent = '저장하기';
-                    }
+                    btn.textContent = previousButtonLabels[index];
                 });
             }
         };
-        
+
         const updateRankingTable = (rankingData, potw, isInitialLoad = false) => {
             if (isInitialLoad) {
                 allPlayersData = rankingData; 
@@ -1698,95 +1756,60 @@
             });
         };
 
-        const updateRanking = async () => {
-            if (activeView !== CURRENT_SEASON_VERSION) {
-                showToast('현재 시즌 탭에서만 순위를 업데이트할 수 있습니다.'); return;
-            }
-            const updateRankingBtn = document.getElementById('update-ranking');
-            updateRankingBtn.disabled = true; updateRankingBtn.textContent = '계산 중...';
-            showToast('전체 순위를 다시 계산합니다. 잠시만 기다려주세요...');
-            return new Promise(async (resolve) => {
-                const [scheduleDoc, rankingsDoc, rankV1, rankV2, rankV3] = await Promise.all([
-                    getDoc(doc(db, BASE_COLLECTION, 'data', 'schedule', CURRENT_SEASON_VERSION)),
-                    getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', CURRENT_SEASON_VERSION)),
-                    getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V1)),
-                    getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V2)),
-                    getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V3))
-                ]);
+        const seasonDocument = (kind, season) => doc(db, BASE_COLLECTION, 'data', kind, season);
+        const leagueCollection = prefix => collection(db, BASE_COLLECTION, 'data', prefix + '-' + CURRENT_SEASON_VERSION);
+        const readRankingDocuments = transaction => Promise.all(
+            [SEASON_V1, SEASON_V2, SEASON_V3, CURRENT_SEASON_VERSION].map(season =>
+                transaction.get(seasonDocument('rankings', season)))
+        );
 
-                const globalGenderMap = {};
-                [rankV1, rankV2, rankV3, rankingsDoc].forEach(snap => {
-                    if (snap.exists() && snap.data().players) {
-                        snap.data().players.forEach(p => {
-                            if (p.isFemale) globalGenderMap[p.name] = true;
-                        });
-                    }
-                });
+        const writeSeasonRanking = (transaction, matches, rankingDocs, saveId) => {
+            const genderMap = {};
+            rankingDocs.forEach(snapshot => (snapshot.data()?.players || []).forEach(player => {
+                if (player.isFemale) genderMap[player.name] = true;
+            }));
+            const savedPlayers = rankingDocs[3].data()?.players || [];
+            const roster = savedPlayers.length ? savedPlayers : prepareWinterRoster(rankingDocs[2].data()?.players || []);
+            const initialPlayers = Object.fromEntries(roster.map(player => [player.name, {
+                name: player.name, isFemale: !!(player.isFemale || genderMap[player.name]),
+                championships: 0, lastGameTimestamp: null
+            }]));
+            const players = calculateRankingFromMatches(matches, initialPlayers, genderMap, 'all');
+            applyDecayToRankings(players);
 
-                const allMatchesFromDB = scheduleDoc.exists() ? scheduleDoc.data().matches : [];
-                const savedWinterPlayers = (rankingsDoc.exists() && rankingsDoc.data().players) ? rankingsDoc.data().players : [];
-                const currentRankingPlayers = savedWinterPlayers.length ? savedWinterPlayers :
-                    prepareWinterRoster(rankV3.exists() ? (rankV3.data().players || []) : []);
-                
-                const initialPlayersMap = {};
-                currentRankingPlayers.forEach(p => {
-                    initialPlayersMap[p.name] = { 
-                        name: p.name, 
-                        isFemale: p.isFemale || globalGenderMap[p.name] || false, 
-                        championships: 0,
-                        lastGameTimestamp: null 
-                    };
-                });
-
-                const allCalculatedPlayers = calculateRankingFromMatches(allMatchesFromDB, initialPlayersMap, globalGenderMap, 'all'); 
-
-                Object.values(initialPlayersMap).forEach(initialPlayer => {
-                    if (!allCalculatedPlayers.some(p => p.name === initialPlayer.name)) {
-                        allCalculatedPlayers.push({
-                            ...initialPlayer,
-                            mmr: 1500, wins: 0, losses: 0, totalSets: 0, gameDiff: 0,
-                            streakCount: 0, streakIsWin: false, 
-                            winRate: 0, avgGameDiff: '0.00',
-                            closeMatchWinRate: '0%', dominantWins: '0%', dominantLosses: '0%',
-                            bestPartner: '데이터 부족',
-                            recentForm: [] 
-                        });
-                    }
-                });
-
-                applyDecayToRankings(allCalculatedPlayers);
-                
-                const latestProcessedRound = Math.max(...allMatchesFromDB.map(m => m.round), 0);
-                
-                try {
-                    const batch = writeBatch(db);
-                    batch.set(doc(db, BASE_COLLECTION, 'data', 'rankings', CURRENT_SEASON_VERSION), { 
-                        players: allCalculatedPlayers, 
-                        lastProcessedRound: latestProcessedRound, 
-                        lastUpdated: serverTimestamp() 
-                    });
-                    
-                    const historyTimestamp = new Date().toISOString();
-                    const newHistoryDocRef = doc(collection(db, BASE_COLLECTION, 'data', `rankingHistory-${CURRENT_SEASON_VERSION}`), historyTimestamp);
-                    const newHistoryData = {
-                        createdAt: serverTimestamp(),
-                        ...Object.fromEntries(allCalculatedPlayers.map(p => [p.name.replace(/\./g, '_'), p.mmr]))
-                    };
-                    batch.set(newHistoryDocRef, newHistoryData);
-
-                    await batch.commit();
-                    showToast('순위 업데이트 및 저장 완료!');
-                    
-                    cachedRankingHistory = null;
-                } catch (e) {
-                    showToast(`랭킹 저장 실패: ${e.message || '알 수 없는 오류'}`);
-                    console.error("Rankings save error:", e);
-                } finally {
-                    updateRankingBtn.disabled = false;
-                    updateRankingBtn.textContent = '순위 업데이트';
-                    resolve();
-                }
+            transaction.set(seasonDocument('rankings', CURRENT_SEASON_VERSION), {
+                players, lastProcessedRound: Math.max(0, ...matches.map(match => match.round)),
+                lastUpdated: serverTimestamp()
+            }, {merge: true});
+            transaction.set(doc(leagueCollection('rankingHistory'), saveId), {
+                ...Object.fromEntries(players.map(player => [player.name.replace(/\./g, '_'), player.mmr])),
+                createdAt: serverTimestamp()
             });
+        };
+
+        const updateRanking = async () => {
+            if (activeView !== CURRENT_SEASON_VERSION) return showToast('현재 시즌 탭에서만 순위를 업데이트할 수 있습니다.');
+            const btn = document.getElementById('update-ranking');
+            btn.disabled = true;
+            btn.textContent = '계산 중...';
+            try {
+                const saveId = new Date().toISOString();
+                await runTransaction(db, async transaction => {
+                    const [scheduleDoc, rankingDocs] = await Promise.all([
+                        transaction.get(seasonDocument('schedule', CURRENT_SEASON_VERSION)),
+                        readRankingDocuments(transaction)
+                    ]);
+                    writeSeasonRanking(transaction, scheduleDoc.data()?.matches || [], rankingDocs, saveId);
+                });
+                cachedRankingHistory = null;
+                showToast('순위 업데이트 및 저장 완료!');
+            } catch (error) {
+                showToast('랭킹 저장 실패. ' + error.message);
+                console.error('Rankings save failed:', error);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '순위 업데이트';
+            }
         };
 
         const handlePlayerRename = async () => {
@@ -2027,6 +2050,8 @@
         }
 
         function processAndRenderSchedule(scheduleData) {
+            editedScheduleRows.clear();
+            renderedScheduleRounds = groupScheduleByRound(scheduleData);
             const savedRounds = new Map();
             const roundWins = {};
             scheduleData.forEach(match => {
@@ -2068,9 +2093,19 @@
             });
         }
 
+        const renderCurrentSeasonFilter = () => {
+            if (!scheduleEditorReady || !currentRankingReady || currentFilter === 'all') return;
+            const players = calculateRankingFromMatches(allMatchesData, currentInitialPlayersMap, currentGlobalGenderMap, currentFilter);
+            applyDecayToRankings(players);
+            updateRankingTable(players, currentPotw, false);
+        };
+
         let viewLoadVersion = 0;
         const loadViewData = async () => {
             const requestVersion = ++viewLoadVersion;
+            scheduleEditorReady = false;
+            currentRankingReady = false;
+            editedScheduleRows.clear();
             if (scheduleUnsubscribe) scheduleUnsubscribe();
             if (rankingUnsubscribe) rankingUnsubscribe();
             updateRankingTitleAndCountdown(activeView);
@@ -2082,26 +2117,34 @@
                 adminButtons.forEach(btn => btn.style.display = 'block');
                 
                 scheduleUnsubscribe = onSnapshot(doc(db, BASE_COLLECTION, 'data', 'schedule', CURRENT_SEASON_VERSION), (docSnap) => {
-                    const scheduleData = (docSnap.exists() && docSnap.data().matches) ? docSnap.data().matches : [];
-                    allMatchesData = scheduleData; 
-                    processAndRenderSchedule(scheduleData);
+                    if (requestVersion !== viewLoadVersion) return;
+                    const scheduleData = docSnap.data()?.matches || [];
+                    allMatchesData = scheduleData;
+                    if (!scheduleEditorReady || (!scheduleSaveInProgress && !getScheduleEdits().length)) {
+                        processAndRenderSchedule(scheduleData);
+                    }
+                    scheduleEditorReady = true;
+                    renderCurrentSeasonFilter();
                     
                     if (document.getElementById('legacy-panel')?.open && allPlayersData.length > 0) {
                         triggerNewsGeneration(allMatchesData, allPlayersData);
                     }
                 }, (error) => console.error("Schedule onSnapshot failed:", error));
                 
+                let rankingSnapshotVersion = 0;
                 rankingUnsubscribe = onSnapshot(doc(db, BASE_COLLECTION, 'data', 'rankings', CURRENT_SEASON_VERSION), async (docSnap) => {
+                    const snapshotVersion = ++rankingSnapshotVersion;
                     const data = docSnap.exists() ? docSnap.data() : {};
                     let dbPlayers = data.players || [];
                     if (dbPlayers.length === 0) {
                         try {
                             const previous = await getDoc(doc(db, BASE_COLLECTION, 'data', 'rankings', SEASON_V3));
-                            if (activeView !== CURRENT_SEASON_VERSION) return;
                             dbPlayers = prepareWinterRoster(previous.exists() ? (previous.data().players || []) : []);
                         } catch (e) { console.warn('이전 시즌 선수 명부를 불러오지 못했습니다:', e); }
                     }
                     
+                    if (requestVersion !== viewLoadVersion || snapshotVersion !== rankingSnapshotVersion) return;
+                    currentRankingReady = true;
                     currentGlobalGenderMap = {};
                     currentInitialPlayersMap = {};
                     dbPlayers.forEach(p => {
@@ -2121,10 +2164,9 @@
                             : dbPlayers;
                         updateRankingTable(displayPlayers, data.potw || null, true); 
                     } else {
-                        allPlayersData = dbPlayers; 
-                        const dynamicRankings = calculateRankingFromMatches(allMatchesData, currentInitialPlayersMap, currentGlobalGenderMap, currentFilter);
-                        applyDecayToRankings(dynamicRankings);
-                        updateRankingTable(dynamicRankings, data.potw || null, false);
+                        allPlayersData = dbPlayers;
+                        currentPotw = data.potw || null;
+                        renderCurrentSeasonFilter();
                     }
 
                     if (document.getElementById('legacy-panel')?.open && allMatchesData.length > 0) {
@@ -2303,6 +2345,9 @@
             });
 
             scheduleContainer.addEventListener('input', (e) => {
+                if (e.target.matches('.player-input, .score-input, .is-four-point')) {
+                    markScheduleEdit(e.target.closest('tr'), e.target.classList.contains('score-input'));
+                }
                 if (e.target.classList.contains('player-input')) {
                     if (currentActiveInput !== e.target) currentActiveInput = e.target;
                     updateAutocompleteSuggestions(e.target.value);

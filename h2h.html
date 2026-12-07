@@ -882,7 +882,9 @@ function sampleMatches() {
 
                 let wins = 0, losses = 0;
                 allMatches.forEach(match => {
-                    if (!match.players || match.players.length < 4) return;
+                    if (!Array.isArray(match.players) || match.players.length !== 4) return;
+                    const score = String(match.score || '').trim().match(/^(\d+)\s*-\s*(\d+)$/);
+                    if (!score || Number(score[1]) === Number(score[2])) return;
                     const cleanPlayers = match.players.map(p => p.replace(/\*/g, ''));
                     if (!cleanPlayers.includes(mainPlayerName) || !cleanPlayers.includes(opponentName)) return;
 
@@ -890,7 +892,7 @@ function sampleMatches() {
                     const opponentTeamIndex = cleanPlayers.slice(0, 2).includes(opponentName) ? 0 : 1;
 
                     if (mainPlayerTeamIndex !== opponentTeamIndex) {
-                        const [s1, s2] = match.score.split('-').map(Number);
+                        const s1 = Number(score[1]), s2 = Number(score[2]);
                         if ((mainPlayerTeamIndex === 0 && s1 > s2) || (mainPlayerTeamIndex === 1 && s2 > s1)) {
                             wins++;
                         } else {
