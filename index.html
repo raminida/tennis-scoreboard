@@ -75,7 +75,6 @@
         
         /* --- 뉴스 티커 스타일 --- */
         #news-ticker-section {
-            display: none;
             padding: var(--spacing-lg);
             margin-bottom: 2rem;
             border: 1px solid var(--primary-color);
@@ -123,23 +122,10 @@
         }
         html:not([data-theme="light"]) .news-category { color: #0f172a; }
 
-        /* 뉴스 카테고리 색상 */
-        .news-category[data-category="베이글"] { background-color: #d63031; color: #fff !important; } 
-        .news-category[data-category="아이스맨"], .news-category[data-category="혈투"] { background-color: #38bdf8; } 
-        .news-category[data-category="랭킹 1위"], .news-category[data-category="추격"] { background-color: var(--accent-gold); color: #2d3436 !important; } 
-        .news-category[data-category="슬럼프"] { background-color: #636e72; color: #fff !important; }
-        .news-category[data-category="이변"] { background-color: #e17055; color: #fff !important; }
-        .news-category[data-category="장기집권"] { background-color: #f39c12; color: #fff !important; } 
-        .news-category[data-category="철인"] { background-color: #8e44ad; color: #fff !important; } 
-        .news-category[data-category="잠적"] { background-color: #7f8c8d; color: #fff !important; }
-        .news-category[data-category="환상의 짝꿍"] { background-color: #e84393; color: #fff !important; }
-        .news-category[data-category="승률왕"] { background-color: #f1c40f; color: #2d3436 !important; }
-        .news-category[data-category="불운"] { background-color: #34495e; color: #fff !important; }
-        .news-category[data-category="폭격기"] { background-color: #c0392b; color: #fff !important; }
-        .news-category[data-category="올라운더"] { background-color: #00cec9; color: #fff !important; }
-        .news-category[data-category="수문장"] { background-color: #27ae60; color: #fff !important; }
-        .news-category[data-category="숙적"] { background-color: #d35400; color: #fff !important; }
-
+        .news-date { font-size:.82rem; color:var(--text-secondary-color); }
+        .news-copy { min-width:0; overflow-wrap:anywhere; }
+        .news-copy h3 { margin:0 0 3px; font-size:1rem; }
+        .news-copy p, .news-empty { margin:0; line-height:1.55; color:var(--text-secondary-color); }
         .news-link {
             font-size: 1rem;
             font-weight: 600;
@@ -333,7 +319,6 @@
 .growth-mini-card strong{font-size:1.3rem;display:block;padding-top:4px;color:var(--primary-color)}
 
 #legacy-panel{margin-bottom:2.5rem;padding:0;background:var(--surface-color);border-radius:14px;border:1px solid var(--border-color);overflow:hidden}
-#legacy-panel>summary{font-size:1.15rem;display:block;padding:20px;color:var(--primary-color);cursor:pointer;font-weight:900}
 #legacy-panel>.legacy-content{padding:17px 20px 25px}
 
 
@@ -374,7 +359,7 @@
  .season-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:5px;padding-bottom:6px}
  .season-tabs .tab-btn{flex:0 0 auto;min-height:43px;white-space:nowrap;font-size:12px;padding:9px 11px}
  .growth-mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #legacy-panel>summary{font-size:14px;line-height:1.6;padding:14px}#legacy-panel>.legacy-content{padding:10px 8px 14px}
+ #legacy-panel>.legacy-content{padding:10px 8px 14px}
  .theme-toggle{top:9px;right:11px;width:44px;height:44px}
  .popup{max-height:85dvh;overflow-y:auto}.autocomplete-bar{bottom:calc(62px + env(safe-area-inset-bottom,0px));padding:9px;z-index:4600}
  .autocomplete-bar button{min-height:42px;font-size:14px}
@@ -498,20 +483,20 @@
             <button id="update-ranking" class="btn update-btn admin-btn">순위 업데이트</button>
             <button id="restore-backup-btn" class="btn danger admin-btn" style="margin-top: 10px;">💾 오류 수정 (백업 복구)</button>
         </div>
-        <details id="legacy-panel">
-          <summary>📚 이전 방식의 기록 · MMR / 시즌 순위 / 승률 (클릭하여 보기)</summary>
+        <section id="legacy-panel" aria-labelledby="ranking-main-title">
           <div class="legacy-content">
         <div id="news-ticker-section" class="section">
             <div class="news-header">
                 <span>🎾 호수 오픈 뉴스</span>
+                <time id="news-edition-date" class="news-date" hidden></time>
             </div>
-            <div id="news-list-container">
-                <p>리그 데이터를 불러오는 중입니다...</p>
+            <div id="news-list-container" aria-live="polite">
+                <p class="news-empty">아직 게시된 호수 오픈 뉴스가 없습니다.</p>
             </div>
         </div>
 
 
-            <h2 id="ranking-main-title">기존 순위표</h2>
+            <h2 id="ranking-main-title">2026/27 겨울시즌 순위표</h2>
             <p class="growth-legacy-note">순위표는 삭제하지 않습니다. 지난 기록 확인과 데이터 호환을 위한 보존 영역이며, 새로운 메인 평가는 개인 성장 기록입니다.</p>
             
             <div class="season-tabs" id="season-tabs-container">
@@ -562,7 +547,7 @@
                 <a href="partner.html" class="btn" id="partner-link">파트너 전적 & 랭킹</a> 
             </div>
           </div>
-        </details>
+        </section>
     </div>
     <nav class="mobile-dock" aria-label="호수오픈 모바일 메뉴"><a href="index.html" class="current" aria-current="page"><span aria-hidden="true">🎾</span><b>경기입력</b></a><a href="growth.html"><span aria-hidden="true">📈</span><b>성장</b></a><a href="h2h.html"><span aria-hidden="true">👤</span><b>개인기록</b></a><a href="partner.html"><span aria-hidden="true">🤝</span><b>파트너</b></a><a href="dash.html"><span aria-hidden="true">📊</span><b>대시보드</b></a><a href="hall_of_fame.html"><span aria-hidden="true">🏆</span><b>명예전당</b></a></nav>
     <div id="toast" class="toast"></div>
@@ -615,6 +600,73 @@
     <div id="autocomplete-bar" class="autocomplete-bar">
     </div>
 
+    <script>
+    (() => {
+        const section = document.getElementById('news-ticker-section');
+        const list = document.getElementById('news-list-container');
+        const date = document.getElementById('news-edition-date');
+        const readText = (value, max) =>
+            typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+        const loadNews = async () => {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 4500);
+            try {
+                const response = await fetch('./news.json', {
+                    credentials: 'same-origin', cache: 'no-cache', signal: controller.signal
+                });
+                if (!response.ok) throw new Error('News file unavailable');
+                const feed = await response.json();
+                if (feed?.version !== 1 || !Array.isArray(feed.items) ||
+                    typeof feed.editionDate !== 'string' ||
+                    !/^\d{4}-\d{2}-\d{2}$/.test(feed.editionDate)) return;
+
+                const cards = document.createDocumentFragment();
+                let count = 0;
+                for (const item of feed.items.slice(0, 6)) {
+                    const title = readText(item?.title, 100);
+                    const summary = readText(item?.summary, 420);
+                    if (!title || !summary) continue;
+                    const card = document.createElement('article');
+                    card.className = 'news-item';
+                    const label = document.createElement('span');
+                    label.className = 'news-category';
+                    label.textContent = readText(item.category, 20) || '코트 소식';
+                    const copy = document.createElement('div');
+                    copy.className = 'news-copy';
+                    const heading = document.createElement('h3');
+                    heading.textContent = title;
+                    const body = document.createElement('p');
+                    body.textContent = summary;
+                    copy.append(heading, body);
+                    card.append(label, copy);
+                    cards.append(card);
+                    if (++count === 3) break;
+                }
+                if (!count) return;
+                date.dateTime = feed.editionDate;
+                date.textContent = feed.editionDate + ' 발행';
+                date.hidden = false;
+                list.replaceChildren(cards);
+            } catch {
+                // 뉴스 장애가 경기 입력이나 순위 로딩을 막지 않도록 둔다.
+            } finally {
+                clearTimeout(timeout);
+            }
+        };
+
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver((entries) => {
+                if (!entries.some(entry => entry.isIntersecting)) return;
+                observer.disconnect();
+                void loadNews();
+            }, { rootMargin: '500px 0px' });
+            observer.observe(section);
+        } else {
+            setTimeout(loadNews, 0);
+        }
+    })();
+    </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
@@ -666,9 +718,6 @@
         let autocompleteShowTimer = null;
         let autocompleteHideTimer = null;
         
-        let newsDebounceTimer = null;
-        let cachedRankingHistory = null;
-        let lastHistoryFetchTime = 0;
 
         const showToast = (message) => {
             const toast = document.getElementById('toast');
@@ -751,396 +800,6 @@
             } else if (suggestions.length === 0 && !filter) {
                 bar.innerHTML = '<span>선수 이름을 입력하세요...</span>';
             }
-        };
-
-        const generateLeagueNews = async (matches, players) => {
-            if (!matches || matches.length === 0 || !players || players.length === 0) {
-                document.getElementById('news-ticker-section').style.display = 'none';
-                return;
-            }
-
-            const newsContainer = document.getElementById('news-ticker-section');
-            const newsList = document.getElementById('news-list-container');
-            if (!newsContainer || !newsList) return;
-
-            const allNews = [];
-            const today = new Date();
-            const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-            
-            const sortedPlayersByMMR = [...players].sort((a, b) => (b.mmr || 0) - (a.mmr || 0));
-            const recentMatches = matches.filter(m => new Date(m.timestamp) > oneWeekAgo);
-            
-            const activePlayers = players.filter(p => {
-                if(!p.lastGameTimestamp) return false;
-                const lastGameDate = new Date(p.lastGameTimestamp);
-                return lastGameDate > oneWeekAgo;
-            });
-
-            if (sortedPlayersByMMR.length > 0) {
-                const topRanker = sortedPlayersByMMR[0];
-                let daysAtTop = 0;
-                
-                try {
-                    const nowMs = Date.now();
-                    let snapDocs = [];
-                    
-                    if (cachedRankingHistory && (nowMs - lastHistoryFetchTime < 60000)) {
-                        snapDocs = cachedRankingHistory;
-                    } else {
-                        const seasonParam = (activeView === 'alltime') ? CURRENT_SEASON_VERSION : activeView;
-                        const historyCol = collection(db, BASE_COLLECTION, 'data', `rankingHistory-${seasonParam}`);
-                        const q = query(historyCol, orderBy('createdAt', 'desc'), limit(150));
-                        const snap = await getDocs(q);
-                        snapDocs = snap.docs.map(doc => doc.data());
-                        cachedRankingHistory = snapDocs;
-                        lastHistoryFetchTime = nowMs;
-                    }
-                    
-                    let firstTime = null;
-                    let lastTime = null;
-
-                    for (const data of snapDocs) {
-                        let maxMmr = -1;
-                        let topPlayersInHistory = [];
-                        
-                        for (const [key, value] of Object.entries(data)) {
-                            if (key !== 'createdAt' && typeof value === 'number') {
-                                if (value > maxMmr) {
-                                    maxMmr = value;
-                                    topPlayersInHistory = [key.replace(/_/g, '.')];
-                                } else if (value === maxMmr) {
-                                    topPlayersInHistory.push(key.replace(/_/g, '.'));
-                                }
-                            }
-                        }
-                        
-                        if (topPlayersInHistory.includes(topRanker.name)) {
-                            const docTime = data.createdAt ? data.createdAt.toDate() : new Date();
-                            firstTime = docTime;
-                            if (!lastTime) lastTime = docTime; 
-                        } else {
-                            break; 
-                        }
-                    }
-                    
-                    if (firstTime && lastTime) {
-                        const diffTime = Math.abs(lastTime - firstTime);
-                        daysAtTop = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-                    }
-                } catch(e) { console.error("Ranking history check error:", e); }
-
-                if (daysAtTop >= 7) {
-                    const displayStr = daysAtTop >= 14 ? `${Math.floor(daysAtTop / 7)}주` : `${daysAtTop}일`;
-                    allNews.push({
-                        title: `[대기록] ${topRanker.name}, 흔들림 없는 1위... 무려 ${displayStr} 연속 '장기집권'`,
-                        category: '장기집권',
-                        playerName: topRanker.name
-                    });
-                } else {
-                    let title = `${topRanker.name}, MMR ${Math.round(topRanker.mmr)}점 랭킹 1위... '왕좌' 굳건`;
-                    let category = '랭킹 1위';
-                    if (sortedPlayersByMMR.length > 1) {
-                        const secondRanker = sortedPlayersByMMR[1];
-                        const diff = Math.round(topRanker.mmr - secondRanker.mmr);
-                        if (diff < 50) {
-                            title = `턱밑 추격! 2위 ${secondRanker.name}... 1위 ${topRanker.name}와 불과 ${diff}점 차`;
-                            category = '추격';
-                        }
-                    }
-                    allNews.push({ title, category, playerName: topRanker.name });
-                }
-            }
-
-            const playerStatsExt = {};
-            players.forEach(p => {
-                playerStatsExt[p.name] = { 
-                    matchesLast7Days: 0, closeLosses: 0, partners: new Set(), opponents: {} 
-                };
-            });
-
-            recentMatches.forEach(match => {
-                if(!match.score) return;
-                const pNames = match.players.map(n => n.replace(/\*/g, ''));
-                pNames.forEach(n => {
-                    if(playerStatsExt[n]) playerStatsExt[n].matchesLast7Days++;
-                });
-            });
-
-            let rivalPair = { p1: '', p2: '', count: 0 };
-            matches.forEach(match => {
-                if(!match.score) return;
-                const [s1, s2] = match.score.split('-').map(Number);
-                const pNames = match.players.map(n => n.replace(/\*/g, ''));
-                
-                if(playerStatsExt[pNames[0]]) playerStatsExt[pNames[0]].partners.add(pNames[1]);
-                if(playerStatsExt[pNames[1]]) playerStatsExt[pNames[1]].partners.add(pNames[0]);
-                if(playerStatsExt[pNames[2]]) playerStatsExt[pNames[2]].partners.add(pNames[3]);
-                if(playerStatsExt[pNames[3]]) playerStatsExt[pNames[3]].partners.add(pNames[2]);
-
-                const team1 = [pNames[0], pNames[1]];
-                const team2 = [pNames[2], pNames[3]];
-                team1.forEach(t1 => {
-                    if(!t1 || !playerStatsExt[t1]) return;
-                    team2.forEach(t2 => {
-                        if(!t2 || !playerStatsExt[t2]) return;
-                        playerStatsExt[t1].opponents[t2] = (playerStatsExt[t1].opponents[t2] || 0) + 1;
-                        playerStatsExt[t2].opponents[t1] = (playerStatsExt[t2].opponents[t1] || 0) + 1;
-                        
-                        if (playerStatsExt[t1].opponents[t2] > rivalPair.count) {
-                            rivalPair = { p1: t1, p2: t2, count: playerStatsExt[t1].opponents[t2] };
-                        }
-                    });
-                });
-
-                if((s1===5 && s2===6) || (s1===6 && s2===5)) {
-                    const losers = s1 > s2 ? team2 : team1;
-                    losers.forEach(l => {
-                        if(playerStatsExt[l]) playerStatsExt[l].closeLosses++;
-                    });
-                }
-            });
-
-            let ironman = null;
-            let maxMatches = 0;
-            for (const [name, stats] of Object.entries(playerStatsExt)) {
-                if (stats.matchesLast7Days > maxMatches) {
-                    maxMatches = stats.matchesLast7Days;
-                    ironman = name;
-                }
-            }
-            if (ironman && maxMatches >= 6) {
-                allNews.push({
-                    title: `'강철 체력' ${ironman}, 최근 일주일 무려 ${maxMatches}경기 소화... "쉬는 게 뭔가요?"`,
-                    category: '철인',
-                    playerName: ironman
-                });
-            }
-
-            const threeWeeksAgo = new Date(today.getTime() - 21 * 24 * 60 * 60 * 1000);
-            const missingPlayers = players.filter(p => {
-                if(!p.lastGameTimestamp) return false;
-                const lastGameDate = new Date(p.lastGameTimestamp);
-                return lastGameDate < threeWeeksAgo && (p.wins + p.losses) >= 10;
-            });
-            if (missingPlayers.length > 0) {
-                const p = missingPlayers[Math.floor(Math.random() * missingPlayers.length)];
-                allNews.push({
-                    title: `${p.name} 선수를 찾습니다... 코트 떠난 지 3주 경과, "돌아와요!"`,
-                    category: '잠적',
-                    playerName: p.name
-                });
-            }
-
-            let bestDuo = null;
-            let maxDuoWins = 0;
-            players.forEach(p => {
-                if(p.bestPartner && p.bestPartner !== '데이터 부족') {
-                    const wins = parseInt(p.bestPartner.match(/\((\d+)승/)?.[1] || 0);
-                    if (wins > maxDuoWins) {
-                        maxDuoWins = wins;
-                        const partnerName = p.bestPartner.split(' ')[0];
-                        bestDuo = `${p.name} & ${partnerName}`;
-                    }
-                }
-            });
-            if (bestDuo && maxDuoWins >= 10) {
-                allNews.push({
-                    title: `눈빛만 봐도 통하는 [${bestDuo}], 통산 ${maxDuoWins}승 합작... '영혼의 듀오'`,
-                    category: '환상의 짝꿍',
-                    playerName: bestDuo.split(' ')[0]
-                });
-            }
-
-            const veterans = players.filter(p => (p.wins + p.losses) >= 30).sort((a,b) => b.winRate - a.winRate);
-            if (veterans.length > 0) {
-                const p = veterans[0];
-                allNews.push({
-                    title: `[승률 1위] ${p.name}, 통산 승률 ${p.winRate}% 기록 중... "이기는 게 제일 쉬웠어요"`,
-                    category: '승률왕',
-                    playerName: p.name
-                });
-            }
-
-            let unlucky = null;
-            let maxCloseLosses = 0;
-            for (const [name, stats] of Object.entries(playerStatsExt)) {
-                if (stats.closeLosses > maxCloseLosses) {
-                    maxCloseLosses = stats.closeLosses;
-                    unlucky = name;
-                }
-            }
-            if (unlucky && maxCloseLosses >= 5) {
-                allNews.push({
-                    title: `지독한 아홉수... ${unlucky}, 5-6 역전패만 무려 ${maxCloseLosses}번 당해`,
-                    category: '불운',
-                    playerName: unlucky
-                });
-            }
-
-            const dominators = players.filter(p => (p.wins + p.losses) >= 30).map(p => {
-                const domRate = parseInt(p.dominantWins.split('%')[0]);
-                return { name: p.name, rate: domRate };
-            }).sort((a,b) => b.rate - a.rate);
-            if (dominators.length > 0 && dominators[0].rate >= 20) {
-                allNews.push({
-                    title: `'자비 없는 폭격기' ${dominators[0].name}, 압승(6-0, 6-1) 비율 무려 ${dominators[0].rate}%`,
-                    category: '폭격기',
-                    playerName: dominators[0].name
-                });
-            }
-
-            let allrounder = null;
-            let maxPartners = 0;
-            for (const [name, stats] of Object.entries(playerStatsExt)) {
-                if (stats.partners.size > maxPartners) {
-                    maxPartners = stats.partners.size;
-                    allrounder = name;
-                }
-            }
-            if (allrounder && maxPartners >= 15) {
-                allNews.push({
-                    title: `'미친 친화력' ${allrounder}, 지금까지 무려 ${maxPartners}명의 다른 파트너와 출전!`,
-                    category: '올라운더',
-                    playerName: allrounder
-                });
-            }
-
-            let gatekeeper = null;
-            let minMmrDiff = Number.MAX_VALUE;
-            players.forEach(p => {
-                const games = p.wins + p.losses;
-                if (games >= 40) {
-                    const diff = Math.abs(p.mmr - 1500);
-                    if (diff < minMmrDiff) {
-                        minMmrDiff = diff;
-                        gatekeeper = p;
-                    }
-                }
-            });
-            if (gatekeeper && minMmrDiff <= 30) {
-                allNews.push({
-                    title: `'리그의 척도' ${gatekeeper.name}, ${gatekeeper.wins + gatekeeper.losses}전 치르고도 MMR 1500점대 유지 중!`,
-                    category: '수문장',
-                    playerName: gatekeeper.name
-                });
-            }
-
-            if (rivalPair.count >= 8) {
-                allNews.push({
-                    title: `피할 수 없는 운명... [${rivalPair.p1} vs ${rivalPair.p2}], 네트 너머로만 무려 ${rivalPair.count}번 격돌!`,
-                    category: '숙적',
-                    playerName: rivalPair.p1
-                });
-            }
-
-            const slumpingPlayers = activePlayers.filter(p => !p.streakIsWin && p.streakCount >= 3).sort((a, b) => b.streakCount - a.streakCount);
-            if (slumpingPlayers.length > 0) {
-                const p = slumpingPlayers[0];
-                allNews.push({
-                    title: `깊어지는 부진... ${p.name}, ${p.streakCount}연패 수렁... 반등은 언제?`,
-                    category: '슬럼프',
-                    playerName: p.name
-                });
-            }
-
-            const hotPlayers = activePlayers.filter(p => p.streakIsWin && p.streakCount >= 4).sort((a, b) => b.streakCount - a.streakCount);
-            if (hotPlayers.length > 0) {
-                const p = hotPlayers[0];
-                allNews.push({
-                    title: `'파죽지세' ${p.name}, ${p.streakCount}연승 질주... "누가 막을쏘냐"`,
-                    category: '연승',
-                    playerName: p.name
-                });
-            }
-
-            recentMatches.forEach(match => {
-                if (!match.score || !match.score.includes('-')) return;
-                const [s1, s2] = match.score.split('-').map(Number);
-                if (s1 === s2) return;
-                
-                const pNames = match.players.map(n => n.replace(/\*/g, ''));
-                const pObjs = pNames.map(n => players.find(p => p.name === n) || { mmr: 1500 });
-                
-                const team1MMR = (pObjs[0].mmr + pObjs[1].mmr) / 2;
-                const team2MMR = (pObjs[2].mmr + pObjs[3].mmr) / 2;
-                
-                let winnerTeam, loserTeam, winnerMMR, loserMMR;
-                if (s1 > s2) {
-                    winnerTeam = [pNames[0], pNames[1]]; winnerMMR = team1MMR;
-                    loserTeam = [pNames[2], pNames[3]]; loserMMR = team2MMR;
-                } else {
-                    winnerTeam = [pNames[2], pNames[3]]; winnerMMR = team2MMR;
-                    loserTeam = [pNames[0], pNames[1]]; loserMMR = team1MMR;
-                }
-
-                if (loserMMR - winnerMMR >= 100) { 
-                    allNews.push({
-                        title: `대이변! [${winnerTeam.join(', ')}], 강호 [${loserTeam.join(', ')}] 제압... '언더독의 반란'`,
-                        category: '이변',
-                        playerName: winnerTeam[0]
-                    });
-                }
-                
-                if ((s1 === 6 && s2 === 5) || (s1 === 5 && s2 === 6)) {
-                    const winners = (s1 > s2) ? [match.players[0], match.players[1]] : [match.players[2], match.players[3]];
-                    const winnerNames = winners.map(p => p.replace(/\*/g, '')).join(', ');
-                    allNews.push({
-                        title: `치열한 혈투 끝에... [${winnerNames}], 깻잎 한 장 차이 신승`,
-                        category: '혈투',
-                        playerName: winners[0].replace(/\*/g, '')
-                    });
-                }
-                
-                if ((s1 === 6 && s2 === 0) || (s1 === 0 && s2 === 6)) {
-                    const winners = (s1 === 6) ? [match.players[0], match.players[1]] : [match.players[2], match.players[3]];
-                    const winnerNames = winners.map(p => p.replace(/\*/g, '')).join(', ');
-                    allNews.push({
-                        title: `'무자비한 경기력' ${winnerNames}, 6-0 완봉승... 상대 '망연자실'`,
-                        category: '베이글',
-                        playerName: winners[0].replace(/\*/g, '')
-                    });
-                }
-            });
-
-            newsList.innerHTML = '';
-            if (allNews.length > 0) {
-                const uniqueNews = [];
-                const seenCategories = new Set(); 
-                
-                allNews.sort(() => 0.5 - Math.random()); 
-                
-                for (const news of allNews) {
-                    if (!seenCategories.has(news.category)) {
-                        uniqueNews.push(news);
-                        seenCategories.add(news.category);
-                    }
-                    if (uniqueNews.length >= 6) break;
-                }
-                
-                uniqueNews.forEach(news => {
-                    const newsItem = document.createElement('div');
-                    newsItem.className = 'news-item';
-                    const seasonParam = (activeView === 'alltime') ? CURRENT_SEASON_VERSION : activeView;
-                    
-                    newsItem.innerHTML = `
-                        <span class="news-category" data-category="${news.category}">${news.category}</span>
-                        <a class="news-link" href="h2h.html?season=${seasonParam}&player=${encodeURIComponent(news.playerName)}">
-                            ${news.title}
-                        </a>
-                    `;
-                    newsList.appendChild(newsItem);
-                });
-                newsContainer.style.display = 'block';
-            } else {
-                newsContainer.style.display = 'none';
-            }
-        };
-
-        const triggerNewsGeneration = (matches, players) => {
-            if (newsDebounceTimer) clearTimeout(newsDebounceTimer);
-            newsDebounceTimer = setTimeout(() => {
-                generateLeagueNews(matches, players);
-            }, 300);
         };
 
         const createScheduleRounds = (savedRounds = new Map()) => {
@@ -1347,7 +1006,6 @@
                     writeSeasonRanking(transaction, merged, rankingDocs, saveId);
                     return merged;
                 });
-                cachedRankingHistory = null;
                 if (requestVersion === viewLoadVersion) {
                     allMatchesData = saved;
                     processAndRenderSchedule(saved);
@@ -1801,7 +1459,6 @@
                     ]);
                     writeSeasonRanking(transaction, scheduleDoc.data()?.matches || [], rankingDocs, saveId);
                 });
-                cachedRankingHistory = null;
                 showToast('순위 업데이트 및 저장 완료!');
             } catch (error) {
                 showToast('랭킹 저장 실패. ' + error.message);
@@ -2126,9 +1783,6 @@
                     scheduleEditorReady = true;
                     renderCurrentSeasonFilter();
                     
-                    if (document.getElementById('legacy-panel')?.open && allPlayersData.length > 0) {
-                        triggerNewsGeneration(allMatchesData, allPlayersData);
-                    }
                 }, (error) => console.error("Schedule onSnapshot failed:", error));
                 
                 let rankingSnapshotVersion = 0;
@@ -2169,9 +1823,6 @@
                         renderCurrentSeasonFilter();
                     }
 
-                    if (document.getElementById('legacy-panel')?.open && allMatchesData.length > 0) {
-                        triggerNewsGeneration(allMatchesData, allPlayersData);
-                    }
                 }, (error) => console.error("Ranking onSnapshot failed:", error));
 
             } else {
@@ -2271,7 +1922,6 @@
                             updateRankingTable(dynamicRankings, null, false);
                         }
                         
-                        triggerNewsGeneration(allMatchesData, allPlayersData); 
                     }
                 } catch (error) {
                     showToast("과거 데이터 로딩 실패: " + error.message);
@@ -2536,11 +2186,6 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             setupInputListeners();
-            document.getElementById('legacy-panel')?.addEventListener('toggle', (event) => {
-                if (event.target.open && allPlayersData.length && allMatchesData.length) {
-                    triggerNewsGeneration(allMatchesData, allPlayersData);
-                }
-            });
             const savedTheme = localStorage.getItem('theme') || 'light'; 
             applyTheme(savedTheme);
 
