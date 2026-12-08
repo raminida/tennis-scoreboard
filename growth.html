@@ -255,6 +255,15 @@
  #weekly-growth .chart-view-switch button{flex:1;font-size:12px;min-height:40px}
  #weekly-growth .chart-match-detail{font-size:10.5px}
 }
+/* Editorial player stories: independent of the comparison filters. */
+.identity .growth-story{position:relative;z-index:1;grid-column:1/-1;min-width:0;border-top:1px solid #ffffff50;padding-top:15px;word-break:keep-all;overflow-wrap:anywhere;color:#fff}
+.growth-story-meta{display:flex;gap:5px 12px;flex-wrap:wrap;align-items:baseline;font-size:.78rem;font-weight:750}
+.growth-story h2{margin:6px 0 9px;color:inherit;font-size:clamp(1.15rem,4.5vw,1.65rem);line-height:1.35;text-wrap:balance}
+.growth-story p{margin:0 0 .6em;max-width:65ch;font-size:.95rem;line-height:1.65;color:inherit}
+.growth-story .growth-proof{margin:.65em 0 0;font-size:.79rem;font-weight:650}
+.growth-story .growth-status{margin:.15em 0 0}
+.growth-story .growth-featured:not([hidden]){display:inline-flex;align-items:center;min-height:42px;color:#fff;text-underline-offset:4px;font-size:.86rem;font-weight:750}
+@media(max-width:540px){.identity .growth-story{padding-top:11px}.growth-story p{font-size:.9rem;line-height:1.6}}
 </style>
 </head>
 <body><nav class="desktop-site-nav" aria-label="호수오픈 PC 페이지 이동">
@@ -268,7 +277,7 @@
 <div class="container">
 <header class="topbar"><a href="index.html" class="brand">HOSU<span>OPEN</span></a><nav class="nav"><button id="theme" class="theme" aria-label="테마 전환">☾</button></nav></header>
 <div class="intro"><div><div class="eyebrow">THE GROWTH JOURNEY</div><h1>나의 테니스 성장 스토리</h1><p>승패를 넘어, 조금씩 달라진 나의 테니스를 기록합니다.</p></div><div class="status" id="status" aria-live="polite">경기 기록 연결 중...</div></div>
-<section class="identity"><div><label for="player-search">성장 스토리의 주인공 찾기</label><div class="selector-wrap player-search-wrap"><input id="player-search" type="search" autocomplete="off" placeholder="이름 입력해서 빠르게 검색" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="player-suggestions" aria-label="선수 이름 검색"><div id="player-suggestions" role="listbox" class="player-suggestions" hidden></div><select id="player" hidden aria-label="현재 선택된 선수"><option value="">기록 로딩 중</option></select><div id="player-style" class="player-style">주손·백핸드: 정보 미등록</div><div id="match-type" class="match-type" aria-live="polite">남자는 남복 · 여자는 여복만 분석합니다.</div></div></div><div class="lead"><small>PLAYER INSIGHT</small><strong id="headline">경기에서 발견한 변화가 여기에 나타납니다.</strong><span id="headline-proof" class="headline-proof">기록을 바탕으로 한줄평을 준비하고 있어요.</span></div></section>
+<section class="identity"><div><label for="player-search">성장 스토리의 주인공 찾기</label><div class="selector-wrap player-search-wrap"><input id="player-search" type="search" autocomplete="off" placeholder="이름 입력해서 빠르게 검색" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="player-suggestions" aria-label="선수 이름 검색"><div id="player-suggestions" role="listbox" class="player-suggestions" hidden></div><select id="player" hidden aria-label="현재 선택된 선수"><option value="">기록 로딩 중</option></select><div id="player-style" class="player-style">주손·백핸드: 정보 미등록</div><div id="match-type" class="match-type" aria-live="polite">남자는 남복 · 여자는 여복만 분석합니다.</div></div></div><article class="growth-story" aria-label="코트에 쌓인 이야기"><div class="growth-story-meta"><span>코트에 쌓인 이야기</span><time id="growth-story-date" hidden></time></div><h2 id="growth-story-title" hidden></h2><div id="growth-story-body" aria-live="polite"></div><p class="growth-proof" id="growth-story-proof" hidden></p><a id="growth-featured" class="growth-featured" hidden></a></article></section>
 <section class="surface" id="weekly-growth" aria-labelledby="weekly-title"><div class="section-top"><div><span class="eyebrow">ALL SEASONS · INDIRECT-LED GROWTH</span><h2 id="weekly-title">주간 성장 발자국</h2><p class="subtitle">② 간접 개선 중심 · ① 직접 재대결 개선도 한 선에 반영</p></div><div class="chart-view-switch" role="group" aria-label="그래프 범위"><button type="button" id="chart-all" class="active" aria-pressed="true">전체 시즌</button><button type="button" id="chart-recent" aria-pressed="false">최근 24주</button></div></div><div class="chart-scroll-caption">2025 여름부터 현재까지 · 한 화면에 모두 표시</div><div class="chartbox" id="chart" tabindex="0" aria-label="간접 비교 중심의 1·2순위 통합 누적 개선 성장선, 좌우 스크롤 없이 표시"><div class="nothing">주간 개선 기록 계산 중...</div></div><div class="chart-key" id="chart-key" aria-label="주간 개선 선 색상 안내"><span><i class="growth-mid"></i>② 간접 개선</span><span><i class="growth-high"></i>① 직접 개선 포함</span><span><i class="growth-flat"></i>새 최고기록 없음</span><span><i class="growth-rest"></i>경기 공백</span></div><div class="chartnotes"><span id="chart-caption"></span><span class="desktop-only">선의 해당 위치를 누르면 주간 직접·간접 개선 근거를 확인할 수 있어요.</span></div><div class="week-navigator"><button type="button" id="week-prev" aria-label="이전 기록이 있는 주">← 이전 주</button><div class="weekdetail" id="week-detail" aria-live="polite"></div><button type="button" id="week-next" aria-label="다음 기록이 있는 주">다음 주 →</button></div><div id="week-evidence" class="inline-detail" hidden style="margin-top:10px"></div><details class="date-caveat"><summary>기록 날짜 정확도 안내</summary><p class="period-warning" id="date-warning">※ 기존 기록은 실제 경기일이 없으면 회차 최초 저장일로 대체됩니다.</p></details></section>
 <div class="detail-filter-heading">아래 세부 기록에 적용할 조회 조건</div>
 <div class="growth-scope-guide"><span class="scope-pill">주간 성장 그래프 · 전체 시즌 고정</span> 아래 필터는 개별 상세 기록에만 적용됩니다.</div>
@@ -680,6 +689,40 @@ function renderStrongOpponent(strong,format){
  $('strong-guide').textContent=`관찰 · ${difference}. ${hard}경기 결과의 변화일 뿐 실력 퇴보 판정은 아니에요. 다음 목표 · ${nextGoal}.`;
 }
 
+let editorialStories=new Map(), editorialLoading=true;
+const editorialText=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
+function renderEditorialStory(player){
+ const entry=state.sample?null:editorialStories.get(player);
+ const date=$('growth-story-date'), title=$('growth-story-title'), body=$('growth-story-body'), proof=$('growth-story-proof');
+ const featured=editorialStories.keys().next().value, link=$('growth-featured');
+ link.hidden=!!state.sample||!featured||featured===player;
+ if(!link.hidden){const url=new URL('./growth.html',location.href);url.searchParams.set('player',featured);link.href=url.href;link.textContent='이번 이야기 · '+featured+' →';}
+ title.hidden=!entry; title.textContent=entry?.title||'코트에 쌓인 이야기';
+ date.hidden=!entry;date.dateTime=entry?.updatedOn||'';date.textContent=entry?entry.updatedOn.replaceAll('-','.'):'';
+ proof.hidden=!entry?.proof;proof.textContent=entry?.proof?'기록 · '+entry.proof:'';
+ if(entry){
+  body.replaceChildren(...entry.paragraphs.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));
+ }else{
+  const p=document.createElement('p');p.className='growth-status';
+  p.textContent=state.sample?'예시 모드에서는 실제 성장 이야기를 표시하지 않아요.':(!player||editorialLoading)?'이야기를 불러오는 중이에요.':'아직 이 선수의 이야기는 없어요. 아래에서는 지금까지의 경기 기록을 볼 수 있어요.';
+  body.replaceChildren(p);
+ }
+}
+async function loadEditorialStories(){
+ try{
+  const res=await fetch('./growth-stories.json',{cache:'no-cache',signal:AbortSignal.timeout(7000)});
+  if(!res.ok)throw new Error('story feed unavailable');
+  const data=await res.json();
+  if(data?.version!==1||!Array.isArray(data.stories))return;
+  for(const row of data.stories){
+   const name=editorialText(row?.player,80),title=editorialText(row?.title,100),updatedOn=editorialText(row?.updatedOn,10);
+   const paragraphs=Array.isArray(row?.paragraphs)?row.paragraphs.slice(0,4).map(x=>editorialText(x,400)).filter(Boolean):[];
+   if(name&&title&&paragraphs.length&&/^\d{4}-\d{2}-\d{2}$/.test(updatedOn)&&!editorialStories.has(name))editorialStories.set(name,{title,updatedOn,paragraphs,proof:editorialText(row.proof,220)});
+  }
+ }catch(error){console.warn('성장 이야기 불러오기 실패',error);}
+ finally{editorialLoading=false;renderEditorialStory($('player').value);}
+}
+
 function render(){
  const player=$('player').value;
  const history=enrich(state.eligibleMatches.filter(m=>m.player===player).slice().sort(byTime));
@@ -689,7 +732,7 @@ function render(){
  if(state.selectedWeek!==null&&!weeks[state.selectedWeek]?.valid)state.selectedWeek=null;
  const rows=enrich(playersRows()); // 아래의 세부 기록은 선택한 시즌/경기 방식/날짜 필터를 따릅니다.
  const scopedDirect=improvementEvents(rows),scopedIndirect=indirectImprovementEvents(rows,scopedDirect);
- const strong=strongOpponentReport(rows),comparisons=partnerComparisons(rows),story=selectPlayerInsight(rows,scopedDirect,scopedIndirect,strong,comparisons);
+ const strong=strongOpponentReport(rows),comparisons=partnerComparisons(rows);
  $('total').textContent=rows.length+'경기';$('totalnote').textContent=(genderFor(player)==='여성'?'여복':'남복')+' · 선택 조건 / '+$('format').value+'게임';
  const bestDirect=scopedDirect.slice().sort((a,b)=>b.gain-a.gain)[0];
  $('level').className=bestDirect?'up':'';
@@ -702,8 +745,7 @@ function render(){
  else{$('growth').textContent='비교 기록 대기';$('growthnote').textContent='같은 파트너로 다른 상대와 여러 번 경기를 기록하면 비교할 수 있어요.';}
  const matchesLast=history.filter(m=>m.date&&last&&m.date>=new Date(last.date.getTime()-21*86400000)&&m.date<new Date(last.date.getTime()+7*86400000)).length;
  $('recent').textContent=last?`${matchesLast}경기`:'—';$('recentnote').textContent=last?`${shortDate(last.date)} 주를 끝으로 최근 28일 · 전체 시즌`:'기간 및 날짜 확인';
- $('headline').textContent=rows.length?story.text:(history.length?'아래 선택 조건에 맞는 경기가 없습니다. 주간 성장 추적은 전체 시즌으로 계속됩니다.':'남복·여복 기록이 없습니다.');
- $('headline-proof').textContent=rows.length?`근거 · ${story.proof}`:'상대와 파트너 기록을 바탕으로 분석합니다.';
+ renderEditorialStory(player);
  renderStrongOpponent(strong,$('format').value);renderStyleSummary(rows);
  const dates=history.filter(m=>m.date),real=history.filter(m=>m.exactDate),uniqueWeeks=new Set(dates.map(m=>keyDate(weekStart(m.date))));
  $('date-warning').textContent=`전체 시즌 남복·여복 ${history.length}경기 중 실제 경기일 ${real.length}경기 · 저장일 대체 ${dates.length-real.length}경기 · 기록이 확인된 주 ${uniqueWeeks.size}주. 날짜 누락 경기 ${history.length-dates.length}건은 주간 그래프 배치가 불가능합니다.`;
@@ -778,6 +820,7 @@ let theme='light';try{theme=localStorage.getItem('theme')||'light';}catch(e){}do
 $('theme').addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t);}catch(e){}$('theme').textContent=t==='dark'?'☀':'☾';});
 window.addEventListener('resize',()=>{if(state.weekPoints.length)renderChart(state.weekPoints);});
 load();
+loadEditorialStories();
 </script><script>
 /* 다른 페이지에서도 선택한 시즌을 유지합니다. 성장 그래프는 화면 필터와 무관하게 전체 시즌입니다. */
 (() => {
