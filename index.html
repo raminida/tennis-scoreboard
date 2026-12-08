@@ -96,6 +96,8 @@
         }
         .news-date { font-size: .75rem; color: var(--text-secondary-color); }
         #news-list-container { display: grid; gap: 10px; }
+        .news-meta { display:flex; flex-wrap:wrap; gap:5px 9px; align-items:center; }
+        .news-previous-date { font-size:.72rem; color:var(--text-secondary-color); }
         .news-item {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
@@ -157,7 +159,8 @@
             color: var(--text-color);
             font-variant-numeric: tabular-nums;
         }
-        @media (max-width: 700px) {
+        @media (max-width: 767px) {
+            #news-list-container > .news-item:nth-of-type(n+2) { display: none; }
             #news-ticker-section { padding: 9px; margin-bottom: 1.05rem; }
             .news-header { padding-inline: 2px; margin-bottom: 8px; }
             .news-header span { font-size: 1rem; }
@@ -680,7 +683,18 @@
                     const body = document.createElement('p');
                     body.textContent = summary;
                     copy.append(heading, body);
-                    card.append(label, copy);
+                    const meta = document.createElement('div');
+                    meta.className = 'news-meta';
+                    meta.append(label);
+                    const originalDate = readText(item.publishedOn, 12);
+                    if (originalDate && originalDate !== feed.editionDate && /^\d{4}-\d{2}-\d{2}$/.test(originalDate)) {
+                        const prior = document.createElement('time');
+                        prior.className = 'news-previous-date';
+                        prior.dateTime = originalDate;
+                        prior.textContent = originalDate + ' 지난 소식';
+                        meta.append(prior);
+                    }
+                    card.append(meta, copy);
 
                     if (Array.isArray(item.scores)) {
                         const scores = document.createElement('ul');
