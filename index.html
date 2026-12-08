@@ -209,6 +209,10 @@
         details[open] > summary { background: var(--primary-color); color: #FFFFFF; border-bottom-color: var(--primary-color); }
         html:not([data-theme="light"]) details[open] > summary { color: #0f172a; }
 
+        #schedule-container > .next-round > summary { box-shadow: inset 4px 0 var(--primary-color); }
+        #schedule-container > details, .recent-rounds > details { margin-bottom: 8px; }
+        .recent-rounds h3 { font-size: .88rem; margin: 13px 2px 7px; color: var(--text-secondary-color); }
+        .round-history > .round-group-content > details:last-child { margin-bottom: 0; }
         .round-group-content { padding: 15px 10px 5px 10px; background: rgba(0,0,0,0.02); border-top: 1px solid var(--border-color); }
         
         .table-wrapper { overflow-x: auto; overflow-y: auto; max-height: 70vh; max-width: 100%; -webkit-overflow-scrolling: touch; }
@@ -880,23 +884,16 @@
             const container = document.getElementById('schedule-container');
             if (!container) return showToast("스케줄 컨테이너 오류!");
             
-            let latestSavedRound = 1;
-            if (savedRounds.size > 0) {
-                latestSavedRound = Math.max(...Array.from(savedRounds.keys()));
-            }
-            
-            let roundsHtml = '';
             const roundsPerCategory = 30;
-            const totalRounds = 250; 
-            const targetCategoryIndex = Math.floor((latestSavedRound - 1) / roundsPerCategory);
-            
-            for (let category = 0; category < Math.ceil(totalRounds / roundsPerCategory); category++) {
-                const startRound = category * roundsPerCategory + 1;
-                const endRound = Math.min((category + 1) * roundsPerCategory, totalRounds);
-                const isOpenGroup = category === targetCategoryIndex;
-                
-                roundsHtml += `<details class="round-group" ${isOpenGroup ? 'open' : ''}><summary>회차 ${startRound} ~ ${endRound}</summary><div class="round-group-content">`;
-                for (let i = startRound; i <= endRound; i++) {
+            const totalRounds = 250;
+            const recorded = [...savedRounds.keys()].map(Number)
+                .filter(n => Number.isInteger(n) && n >= 1 && n <= totalRounds)
+                .sort((a, b) => b - a);
+            const latestSavedRound = recorded[0] || 0;
+            const nextRound = latestSavedRound < totalRounds ? latestSavedRound + 1 : null;
+            const recent = recorded.slice(0, 3);
+            const recentSet = new Set(recent);
+            const renderRound = (i, isNext = false) => {
                     const roundData = savedRounds.get(i);
                     const isSaved = !!roundData;
                     const savedDate = roundData?.timestamp ? new Date(roundData.timestamp).toLocaleDateString('ko-KR') : '';
@@ -926,15 +923,34 @@
                         tableContent = `<div class="lazy-table-container" data-round-id="${i}"><p style="text-align:center; color:var(--text-secondary-color); padding: 10px;">클릭하면 입력창이 열립니다...</p></div>`;
                     }
 
-                    roundsHtml += `
-                    <details class="${isSaved ? 'saved-round' : 'empty-round lazy-round'}">
-                        <summary>${i}회${isSaved ? `<span class="saved-indicator">💾</span><span class="saved-info">[${savedDate}, 우승: ${champions}]</span>` : ''}</summary>
+                    return `
+                    <details class="${isSaved ? 'saved-round' : 'empty-round lazy-round'}${isNext ? ' next-round' : ''}">
+                        <summary>${i}회${isNext ? ' · 다음 점수 입력' : ''}${isSaved ? `<span class="saved-indicator">💾</span><span class="saved-info">[${savedDate}, 우승: ${champions}]</span>` : ''}</summary>
                         ${tableContent}
                         <button class="btn save-all-btn admin-btn" style="margin: 10px 15px;">저장하기</button>
                     </details>`;
+            };
+
+            const renderGroups = (from, to, exclude = new Set()) => {
+                const groups = [];
+                for (let i = from; i <= to;) {
+                    const end = Math.min(to, Math.ceil(i / roundsPerCategory) * roundsPerCategory);
+                    const rounds = [];
+                    for (let j = i; j <= end; j++) if (!exclude.has(j)) rounds.push(j);
+                    if (rounds.length) groups.push(
+                        `<details class="round-group"><summary>회차 ${rounds[0]}${rounds.length > 1 ? ' ~ ' + rounds.at(-1) : ''}</summary><div class="round-group-content">${rounds.map(round => renderRound(round)).join('')}</div></details>`
+                    );
+                    i = end + 1;
                 }
-                roundsHtml += `</div></details>`;
-            }
+                return groups.join('');
+            };
+            const fold = (label, groups) => groups
+                ? `<details class="round-history"><summary>${label}</summary><div class="round-group-content">${groups}</div></details>`
+                : '';
+            let roundsHtml = nextRound ? renderRound(nextRound, true) : '';
+            if (recent.length) roundsHtml += `<section class="recent-rounds" aria-label="최근 저장 회차"><h3>최근 저장 ${recent.length}회차</h3>${recent.map(round => renderRound(round)).join('')}</section>`;
+            roundsHtml += fold('지난 회차 더 보기', renderGroups(1, latestSavedRound, recentSet));
+            if (nextRound) roundsHtml += fold('이후 회차 더 보기', renderGroups(nextRound + 1, totalRounds));
             container.innerHTML = roundsHtml;
         };
 
