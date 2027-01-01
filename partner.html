@@ -395,7 +395,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
             document.querySelectorAll('.mobile-dock a, .desktop-site-nav a').forEach(link => {
                 const url = new URL(link.getAttribute('href'), document.baseURI);
                 if (/\/(?:index|h2h|partner|dash)\.html$/.test(url.pathname)) {
-                    url.searchParams.set('season', activeView);
+                    url.searchParams.set('season', url.pathname.endsWith('/index.html') ? 'v4' : activeView);
                     link.href = url.href;
                 }
             });

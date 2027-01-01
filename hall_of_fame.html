@@ -289,7 +289,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
         </div>
     </div>
 
-    <script src="./hosu-score-30.js"></script>
+    <script src="./hosu-score-30.js?v=career1"></script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
@@ -452,7 +452,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
         
         document.addEventListener('DOMContentLoaded', async () => {
             const currentSeasonId = getSeasonIdFromURL();
-            document.getElementById('main-link').href = `index.html?season=${currentSeasonId}`;
+            document.getElementById('main-link').href = 'index.html?season=v4';
 
             const savedTheme = localStorage.getItem('theme') || 'light';
             document.documentElement.setAttribute('data-theme', savedTheme);

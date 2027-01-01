@@ -96,12 +96,15 @@
     }
     return {people,history,accepted};
   }
+  function nextStarts(people) {
+    return new Map([...people].map(([name,p])=>[name,1500+(p.mmr-1500)*0.30]));
+  }
   function carry(seasons) {
     let starts = new Map();
     for (const matches of seasons) {
       if (!Array.isArray(matches)) throw Error('이전 시즌 경기표를 불러오지 못했습니다.');
       const {people} = play(matches,starts);
-      starts = new Map([...people].map(([name,p])=>[name,1500+(p.mmr-1500)*0.30]));
+      starts = nextStarts(people);
     }
     return starts;
   }
@@ -118,6 +121,42 @@
     });
     return {players,accepted};
   }
-  globalThis.HosuScore = Object.freeze({version,play,carry,roster,status,eligible,order,savedStarts});
+  // Replay each season before joining totals. Only the immediately preceding
+  // season supplies starts. An absent player keeps their last played score.
+  function career(seasons, roster = []) {
+    let starts = new Map();
+    const people = new Map(), accepted = [], history = [];
+    const women = new Set(roster.filter(p=>p.isFemale).map(p=>p.name));
+    for (const [i,matches] of seasons.entries()) {
+      if (!Array.isArray(matches)) throw Error('통산 계산에 필요한 경기표가 없습니다.');
+      const result = play(matches,starts);
+      starts = nextStarts(result.people);
+      const key = n => 'v'+(i+1)+'/'+n;
+      for (const m of result.accepted) accepted.push({...m,round:key(m.round)});
+      history.push(...result.history);
+      for (const [name,season] of result.people) {
+        const p = people.get(name) || {name,wins:0,losses:0,gameDiff:0,records:[],peakMmr:-Infinity,
+          streakCount:0,streakIsWin:false,isFemale:women.has(name)};
+        p.mmr=season.mmr;
+        p.isFemale ||= season.isFemale;
+        p.lastPlayed=season.lastPlayed;
+        p.lastGameTimestamp=season.lastGameTimestamp;
+        p.peakMmr=Math.max(p.peakMmr,season.peakMmr);
+        p.wins+=season.wins;
+        p.losses+=season.losses;
+        p.gameDiff+=season.gameDiff;
+        for (const r of season.records) {
+          p.streakCount=p.streakIsWin===r.isWinner?p.streakCount+1:1;
+          p.streakIsWin=r.isWinner;
+          p.records.push({...r,round:key(r.round)});
+        }
+        people.set(name,p);
+      }
+    }
+    const players=[...people.values()].map(p=>({...p,totalSets:p.records.length,
+      winRate:Math.round(p.wins*100/p.records.length),matchHistory:p.records.map(m=>m.isWinner?'W':'L')}));
+    return {players,accepted,history};
+  }
+  globalThis.HosuScore = Object.freeze({version,play,carry,career,roster,status,eligible,order,savedStarts});
 })();
 

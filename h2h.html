@@ -454,7 +454,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
     </div>
     <nav class="mobile-dock" aria-label="호수오픈 모바일 메뉴"><a href="index.html"><span aria-hidden="true">🎾</span><b>경기입력</b></a><a id="dock-growth" href="growth.html"><span aria-hidden="true">📈</span><b>성장</b></a><a href="h2h.html" class="current" aria-current="page"><span aria-hidden="true">👤</span><b>개인기록</b></a><a id="dock-partner" href="partner.html"><span aria-hidden="true">🤝</span><b>파트너</b></a><a href="dash.html"><span aria-hidden="true">📊</span><b>대시보드</b></a><a href="hall_of_fame.html"><span aria-hidden="true">🏆</span><b>명예전당</b></a></nav>
 
-    <script src="./hosu-score-30.js"></script>
+    <script src="./hosu-score-30.js?v=career1"></script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
@@ -619,7 +619,7 @@ function sampleMatches() {
             document.querySelectorAll('.mobile-dock a, .desktop-site-nav a').forEach(link => {
                 const url = new URL(link.getAttribute('href'), document.baseURI);
                 if (/\/(?:index|h2h|partner|dash)\.html$/.test(url.pathname)) {
-                    url.searchParams.set('season', activeView);
+                    url.searchParams.set('season', url.pathname.endsWith('/index.html') ? 'v4' : activeView);
                     link.href = url.href;
                 }
             });
@@ -1103,10 +1103,10 @@ function sampleMatches() {
                 mmrChartInstance.destroy(); 
             }
 
-            const recentHistory = (activeView==='v4' ?
+            const recentHistory = (activeView==='v4'||activeView==='alltime' ?
                 playerHistory.filter((m,i)=>m.round!==playerHistory[i+1]?.round) : playerHistory).slice(-10);
             const labels = recentHistory.map((_, i) => {
-                if (activeView==='v4') return _.round+'회';
+                if (activeView==='v4'||activeView==='alltime') return _.round+'회';
                 if (i === recentHistory.length - 1) return '최근';
                 return `${recentHistory.length - 1 - i}겜 전`;
             });
@@ -1213,7 +1213,8 @@ function sampleMatches() {
                 const scheduleSnaps = scheduleResults.map(r=>r.status==='fulfilled'?r.value:fallbackSnap);
 
                 const allPlayers = rankingSnaps.flatMap(snap => snap.exists() ? (snap.data().players || []) : []);
-                const allMatches = scheduleSnaps.flatMap(snap => snap.exists() ? (snap.data().matches || []) : []);
+                const career=activeView==='alltime' ? HosuScore.career(scheduleSnaps.map(s=>s.data()?.matches),allPlayers) : null;
+                const allMatches=career ? career.accepted : scheduleSnaps.flatMap(s=>s.data()?.matches||[]);
                 // 기존 H2H 계산과 독립적인 읽기 전용 성장 요약.
                 const seasonIds = activeView === 'alltime' ? ['v1','v2','v3','v4'] : [activeView];
                 const sourceBySeason = scheduleSnaps.map((snap,i)=>({season:seasonIds[i],matches:snap.exists()?(snap.data().matches||[]):[]}));
@@ -1240,55 +1241,17 @@ function sampleMatches() {
                 const rankTitleEl = document.getElementById('rank-title');
 
                 if (activeView === 'alltime') {
-                    const cumulativeStats = {};
-                    allMatches.forEach(match => {
-                        if (!Array.isArray(match.players) || match.players.length < 4 || !/^\d+-\d+$/.test(match.score || '')) return;
-                        match.players.forEach((p, i) => {
-                            const name = p.replace(/\*/g, '');
-                            if (!cumulativeStats[name]) {
-                                const pData = allPlayers.find(pl => pl.name === name);
-                                cumulativeStats[name] = { name, wins: 0, losses: 0, championships: 0, isFemale: pData ? pData.isFemale : p.includes('*') };
-                            }
-                        });
-                        const [s1, s2] = match.score.split('-').map(Number);
-                        const winners = (s1 > s2 ? match.players.slice(0, 2) : match.players.slice(2, 4)).map(p => p.replace(/\*/g, ''));
-                        const losers = (s1 > s2 ? match.players.slice(2, 4) : match.players.slice(0, 2)).map(p => p.replace(/\*/g, ''));
-                        
-                        winners.forEach(w => { if(cumulativeStats[w]) cumulativeStats[w].wins++ });
-                        losers.forEach(l => { if(cumulativeStats[l]) cumulativeStats[l].losses++ });
-                    });
-                                        
-                    playerData = cumulativeStats[mainPlayerName];
-                    
+                    playerData = career.players.find(p=>p.name===mainPlayerName);
                     if (playerData) {
-                        const total = playerData.wins + playerData.losses;
-                        playerData.winRate = total > 0 ? Math.round((playerData.wins / total) * 100) : 0; 
-                        
-                        playerData.bestPartner = calculateAllTimeBestPartner(allMatches, mainPlayerName); 
-                        
-                        playerData.championships = allPlayers
-                            .filter(p => p.name === mainPlayerName)
-                            .reduce((acc, p) => acc + (p.championships || 0), 0);
-
-                        const playerSets = rankingSnaps.map(snap => snap.exists() ? (snap.data().players || []) : []);
-                        const highestMMR = Math.max(0, ...playerSets.map(players =>
-                            players.find(p => p.name === mainPlayerName)?.mmr || 0));
-                        playerData.mmr = highestMMR > 0 ? Math.round(highestMMR) : 1500;
-                        const validRanks = playerSets.map((roster,i) => {
-                            const players = seasonIds[i]==='v4' ? roster.filter(HosuScore.eligible) : roster;
-                            const rank = [...players].sort((a,b) => (b.mmr||0)-(a.mmr||0))
-                                .findIndex(p => p.name === mainPlayerName) + 1;
-                            return rank;
-                        }).filter(rank=>rank>0);
-
-                        const highestRank = validRanks.length > 0 ? Math.min(...validRanks) : 0;
-                        
-                        playerData.rank = highestRank > 0 ? `${highestRank}위` : '-'; 
-                        
-                        if (mmrTitleEl) mmrTitleEl.textContent = '역대 최고 MMR';
-                        if (rankTitleEl) rankTitleEl.textContent = '역대 최고 순위';
+                        const sorted=career.players.filter(HosuScore.eligible).sort(HosuScore.order);
+                        const index=sorted.indexOf(playerData);
+                        playerData.rank=index<0 ? HosuScore.status(playerData) : (index+1)+'위';
+                        playerData.bestPartner=calculateAllTimeBestPartner(allMatches,mainPlayerName);
+                        playerData.championships=allPlayers.filter(p=>p.name===mainPlayerName)
+                            .reduce((n,p)=>n+(p.championships||0),0);
+                        if(mmrTitleEl)mmrTitleEl.textContent='통산 호수 점수';
+                        if(rankTitleEl)rankTitleEl.textContent='통산 순위';
                     }
-
                 } else {
                     playerData = allPlayers.find(p => p.name === mainPlayerName);
                     
@@ -1323,7 +1286,7 @@ function sampleMatches() {
                 document.getElementById('stat-champs').textContent = playerData.championships || 0;
                 document.getElementById('stat-partner').textContent = playerData.bestPartner || '-';
                 
-                playerHistory = sourceBySeason.flatMap(({season,matches},i)=>{
+                playerHistory = career ? playerData.records : sourceBySeason.flatMap(({season,matches},i)=>{
                     const roster = rankingSnaps[i].data()?.players || [];
                     if (season!=='v4') return getPlayerMatchHistory(matches,roster,mainPlayerName);
                     const p = HosuScore.play(matches,HosuScore.savedStarts(roster)).people.get(mainPlayerName);

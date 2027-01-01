@@ -297,7 +297,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
     </div>
     <div id="toast" class="toast"></div>
 
-    <script src="./hosu-score-30.js"></script>
+    <script src="./hosu-score-30.js?v=career1"></script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
@@ -334,7 +334,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
             document.querySelectorAll('.mobile-dock a, .desktop-site-nav a').forEach(link => {
                 const url = new URL(link.getAttribute('href'), document.baseURI);
                 if (/\/(?:index|h2h|partner|dash)\.html$/.test(url.pathname)) {
-                    url.searchParams.set('season', activeView);
+                    url.searchParams.set('season', url.pathname.endsWith('/index.html') ? 'v4' : activeView);
                     link.href = url.href;
                 }
             });
@@ -525,14 +525,14 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 chemistryStats[cleanWinners[1]].add(cleanWinners[0]);
             });
             
-            const rankedPlayers = view==='v4' ? playedPlayers.filter(HosuScore.eligible) : playedPlayers;
+            const rankedPlayers = (view==='v4'||view==='alltime') ? playedPlayers.filter(HosuScore.eligible) : playedPlayers;
             const maleMvpCandidates = rankedPlayers.filter(p => !p.isFemale).sort((a,b) => (b.mmr || 0) - (a.mmr || 0));
-            if (maleMvpCandidates.length > 0) awards.mvpMale.winner = { name: maleMvpCandidates[0].name, value: `${Math.round(maleMvpCandidates[0].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
-            if (maleMvpCandidates.length > 1) awards.mvpMale.runnerUp = { name: maleMvpCandidates[1].name, value: `${Math.round(maleMvpCandidates[1].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
+            if (maleMvpCandidates.length > 0) awards.mvpMale.winner = { name: maleMvpCandidates[0].name, value: `${Math.round(maleMvpCandidates[0].mmr)}점` };
+            if (maleMvpCandidates.length > 1) awards.mvpMale.runnerUp = { name: maleMvpCandidates[1].name, value: `${Math.round(maleMvpCandidates[1].mmr)}점` };
             
             const femaleMvpCandidates = rankedPlayers.filter(p => p.isFemale).sort((a,b) => (b.mmr || 0) - (a.mmr || 0));
-            if (femaleMvpCandidates.length > 0) awards.mvpFemale.winner = { name: femaleMvpCandidates[0].name, value: `${Math.round(femaleMvpCandidates[0].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
-            if (femaleMvpCandidates.length > 1) awards.mvpFemale.runnerUp = { name: femaleMvpCandidates[1].name, value: `${Math.round(femaleMvpCandidates[1].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
+            if (femaleMvpCandidates.length > 0) awards.mvpFemale.winner = { name: femaleMvpCandidates[0].name, value: `${Math.round(femaleMvpCandidates[0].mmr)}점` };
+            if (femaleMvpCandidates.length > 1) awards.mvpFemale.runnerUp = { name: femaleMvpCandidates[1].name, value: `${Math.round(femaleMvpCandidates[1].mmr)}점` };
 
             const thirtyDaysAgo = new Date();
             thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -610,7 +610,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                         awards.dominantForce.runnerUp = { name: player.name, value: `압도승률 ${((dominantWinCount/totalGames(player))*100).toFixed(0)}%`, score: dominantScore };
                     }
                 }
-                const peakMmr = view==='v4'? (player.peakMmr??player.mmr) : Math.max(...playerHistory.map(h => h.mmr), player.mmr);
+                const peakMmr = (view==='v4'||view==='alltime')? (player.peakMmr??player.mmr) : Math.max(...playerHistory.map(h => h.mmr), player.mmr);
                 if (peakMmr > awards.peakMmr.maxScore) {
                     awards.peakMmr.runnerUp = awards.peakMmr.winner;
                     awards.peakMmr.maxScore = peakMmr;
@@ -710,42 +710,11 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                     Promise.all(seasonIds.map(id => readSeasonDocument('schedule', id)))
                 ]);
                 if (token !== dashboardRequestToken) return;
-                const allMatches = scheduleSnaps.flatMap(snap => snap.exists() ? (snap.data().matches || []) : []);
-                let previewPeakMmrs = null;
-                if (view === 'alltime') {
-                    const cumulativeStats = new Map();
-                    allMatches.forEach(match => {
-                        if (!match?.score || !Array.isArray(match.players) || match.players.length < 4 ||
-                            !/^\d+-\d+$/.test(match.score)) return;
-                        const [score1, score2] = match.score.split('-').map(Number);
-                        if (score1 === score2) return;
-                        match.players.forEach(raw => {
-                            const name = normalizePlayerName(raw);
-                            if (!name) return;
-                            if (!cumulativeStats.has(name)) cumulativeStats.set(name, {
-                                name, wins: 0, losses: 0, isFemale: raw.includes('*'), mmr: 1500
-                            });
-                            if (raw.includes('*')) cumulativeStats.get(name).isFemale = true;
-                        });
-                        const winners = score1 > score2 ? match.players.slice(0,2) : match.players.slice(2,4);
-                        const losers = score1 > score2 ? match.players.slice(2,4) : match.players.slice(0,2);
-                        winners.forEach(raw => { const p=cumulativeStats.get(normalizePlayerName(raw)); if(p)p.wins++; });
-                        losers.forEach(raw => { const p=cumulativeStats.get(normalizePlayerName(raw)); if(p)p.losses++; });
-                    });
-                    previewPeakMmrs = new Map();
-                    rankSnaps.forEach(snap => {
-                        if (!snap.exists()) return;
-                        (snap.data().players || []).forEach(p => {
-                            const name = normalizePlayerName(p.name);
-                            if (!name) return;
-                            const previous = previewPeakMmrs.get(name) || 1500;
-                            previewPeakMmrs.set(name, Math.max(previous, Number(p.mmr) || 1500));
-                            const current = cumulativeStats.get(name);
-                            if (current && p.isFemale) current.isFemale = true;
-                        });
-                    });
-                    allPlayersData = [...cumulativeStats.values()];
-                    allPlayersData.forEach(p => p.mmr = previewPeakMmrs.get(p.name) || 1500);
+                const career=view==='alltime' ? HosuScore.career(scheduleSnaps.map(s=>s.data()?.matches),
+                    rankSnaps.flatMap(s=>s.data()?.players||[])) : null;
+                const allMatches=career ? career.accepted : scheduleSnaps.flatMap(s=>s.data()?.matches||[]);
+                if (career) {
+                    allPlayersData=career.players;
                 } else {
                     if (!rankSnaps[0].exists()) {
                         allPlayersData = [];
@@ -764,7 +733,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 setTimeout(async () => {
                     if (token !== dashboardRequestToken) return;
                     try {
-                        const histories = await Promise.all(seasonIds.map((id,i)=>{
+                        const histories = career ? [career.history] : await Promise.all(seasonIds.map((id,i)=>{
                             if(id!=='v4') return readSeasonHistory(id);
                             const starts=HosuScore.savedStarts(rankSnaps[i].data()?.players||[]);
                             return HosuScore.play(scheduleSnaps[i].data()?.matches||[],starts).history;
@@ -772,22 +741,10 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                         if (token !== dashboardRequestToken) return;
                         fullMmrHistory = histories.flat().filter(h => h?.createdAt)
                             .sort((a,b) => getJsDate(a.createdAt) - getJsDate(b.createdAt));
-                        if (view === 'alltime') {
-                            // 전체 히스토리 기준으로 실제 역대 최고 MMR을 계산한다.
-                            const peaks = new Map(previewPeakMmrs);
-                            fullMmrHistory.forEach(snapshot => {
-                                Object.entries(snapshot).forEach(([key, val]) => {
-                                    if (key === 'createdAt' || typeof val !== 'number') return;
-                                    const name = key.replace(/_/g, '.');
-                                    peaks.set(name, Math.max(val, peaks.get(name) || 1500));
-                                });
-                            });
-                            allPlayersData.forEach(p => p.mmr = peaks.get(p.name) || 1500);
-                        }
                         calculateAndRenderAwards(allPlayersData, fullMmrHistory, allMatches, view);
                         const selected = Array.from(selector.selectedOptions).map(opt => opt.value);
                         const topPlayers = [...allPlayersData]
-                            .filter(p => view==='v4'?HosuScore.eligible(p):totalGames(p)>0)
+                            .filter(p => (view==='v4'||view==='alltime')?HosuScore.eligible(p):totalGames(p)>0)
                             .sort((a,b)=>(b.mmr || 1500)-(a.mmr || 1500)).slice(0,3).map(p=>p.name);
                         renderMmrChart(fullMmrHistory, selected.length ? selected : topPlayers,
                             view === 'alltime' ? 12 : 2);

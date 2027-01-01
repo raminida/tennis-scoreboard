@@ -314,7 +314,7 @@
 </div>
 <nav class="mobile-dock" aria-label="호수오픈 모바일 메뉴"><a href="index.html"><span aria-hidden="true">🎾</span><b>경기입력</b></a><a href="growth.html" class="current" aria-current="page"><span aria-hidden="true">📈</span><b>성장기록</b></a><a href="h2h.html"><span aria-hidden="true">👤</span><b>개인기록</b></a><a href="partner.html"><span aria-hidden="true">🤝</span><b>파트너</b></a><a href="dash.html"><span aria-hidden="true">📊</span><b>대시보드</b></a><a href="hall_of_fame.html"><span aria-hidden="true">🏆</span><b>명예전당</b></a></nav>
 
-<script src="./hosu-score-30.js"></script>
+<script src="./hosu-score-30.js?v=career1"></script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
@@ -896,7 +896,7 @@ loadEditorialStories();
  document.querySelectorAll('.desktop-site-nav a, .mobile-dock a').forEach(a=>a.addEventListener('click',()=>{
   const url=new URL(a.getAttribute('href'),document.baseURI);
   if(/\/(?:index|h2h|partner|dash)\.html$/.test(url.pathname)){
-   url.searchParams.set('season',getSeason());a.href=url.href;
+   url.searchParams.set('season',url.pathname.endsWith('/index.html')?'v4':getSeason());a.href=url.href;
   }
  }));
 })();
