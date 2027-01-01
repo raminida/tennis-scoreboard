@@ -454,7 +454,8 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
     </div>
     <nav class="mobile-dock" aria-label="호수오픈 모바일 메뉴"><a href="index.html"><span aria-hidden="true">🎾</span><b>경기입력</b></a><a id="dock-growth" href="growth.html"><span aria-hidden="true">📈</span><b>성장</b></a><a href="h2h.html" class="current" aria-current="page"><span aria-hidden="true">👤</span><b>개인기록</b></a><a id="dock-partner" href="partner.html"><span aria-hidden="true">🤝</span><b>파트너</b></a><a href="dash.html"><span aria-hidden="true">📊</span><b>대시보드</b></a><a href="hall_of_fame.html"><span aria-hidden="true">🏆</span><b>명예전당</b></a></nav>
 
-    <script type="module">
+    <script src="./hosu-score-30.js"></script>
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
         import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
@@ -846,7 +847,7 @@ function sampleMatches() {
             // innerHTML += 반복은 기존 HTML 재파싱으로 O(n²) 렌더링 지연을 유발한다.
             const htmlRows = resultsToDisplay.map(result => {
                 const mmrChangeClass = result.mmrChange >= 0 ? 'win' : 'loss';
-                const mmrChangeString = `${result.mmrChange >= 0 ? '+' : ''}${result.mmrChange} (${Math.round(result.newMMR)}점)`;
+                const mmrChangeString = `${result.mmrChange >= 0 ? '+' : ''}${Number(result.mmrChange.toFixed(2))} (${result.expected!=null?'회차 종료 ':''}${Math.round(result.newMMR)}점)`;
 
                 const row = `
                     <tr>
@@ -1102,8 +1103,10 @@ function sampleMatches() {
                 mmrChartInstance.destroy(); 
             }
 
-            const recentHistory = playerHistory.slice(-10); 
+            const recentHistory = (activeView==='v4' ?
+                playerHistory.filter((m,i)=>m.round!==playerHistory[i+1]?.round) : playerHistory).slice(-10);
             const labels = recentHistory.map((_, i) => {
+                if (activeView==='v4') return _.round+'회';
                 if (i === recentHistory.length - 1) return '최근';
                 return `${recentHistory.length - 1 - i}겜 전`;
             });
@@ -1271,7 +1274,8 @@ function sampleMatches() {
                         const highestMMR = Math.max(0, ...playerSets.map(players =>
                             players.find(p => p.name === mainPlayerName)?.mmr || 0));
                         playerData.mmr = highestMMR > 0 ? Math.round(highestMMR) : 1500;
-                        const validRanks = playerSets.map(players => {
+                        const validRanks = playerSets.map((roster,i) => {
+                            const players = seasonIds[i]==='v4' ? roster.filter(HosuScore.eligible) : roster;
                             const rank = [...players].sort((a,b) => (b.mmr||0)-(a.mmr||0))
                                 .findIndex(p => p.name === mainPlayerName) + 1;
                             return rank;
@@ -1288,17 +1292,18 @@ function sampleMatches() {
                 } else {
                     playerData = allPlayers.find(p => p.name === mainPlayerName);
                     
-                    if (mmrTitleEl) mmrTitleEl.textContent = '현재 MMR';
+                    if (mmrTitleEl) mmrTitleEl.textContent = activeView==='v4'?'호수 점수':'현재 MMR';
                     if (rankTitleEl) rankTitleEl.textContent = '시즌 순위';
                     
                     let rank = '-';
                     if (rankingSnaps[0].exists()) {
                         const currentPlayers = rankingSnaps[0].data().players || [];
-                        const sortedPlayers = [...currentPlayers].sort((a,b) => b.mmr - a.mmr);
+                        const sortedPlayers = activeView==='v4' ? currentPlayers.filter(HosuScore.eligible).sort(HosuScore.order) :
+                            [...currentPlayers].sort((a,b) => b.mmr - a.mmr);
                         const rankIndex = sortedPlayers.findIndex(p => p.name === mainPlayerName) + 1;
                         rank = rankIndex > 0 ? `${rankIndex}위` : '-';
                     }
-                    if(playerData) playerData.rank = rank; 
+                    if(playerData) playerData.rank = activeView==='v4' && !HosuScore.eligible(playerData) ? HosuScore.status(playerData) : rank;
                 }
 
                 if (!playerData) {
@@ -1311,14 +1316,26 @@ function sampleMatches() {
                     return;
                 }
                 
-                document.getElementById('stat-mmr').textContent = Math.round(playerData.mmr) || 'N/A';
+                document.getElementById('stat-mmr').textContent = activeView==='v4' && !playerData.totalSets ? '—' : Math.round(playerData.mmr) || 'N/A';
                 document.getElementById('stat-rank').textContent = playerData.rank || '-'; 
                 document.getElementById('stat-record').textContent = `${playerData.wins || 0}승 ${playerData.losses || 0}패`;
                 document.getElementById('stat-winrate').textContent = `${playerData.winRate || 0}%`;
                 document.getElementById('stat-champs').textContent = playerData.championships || 0;
                 document.getElementById('stat-partner').textContent = playerData.bestPartner || '-';
                 
-                playerHistory = getPlayerMatchHistory(allMatches, uniquePlayers, mainPlayerName);
+                playerHistory = sourceBySeason.flatMap(({season,matches},i)=>{
+                    const roster = rankingSnaps[i].data()?.players || [];
+                    if (season!=='v4') return getPlayerMatchHistory(matches,roster,mainPlayerName);
+                    const p = HosuScore.play(matches,HosuScore.savedStarts(roster)).people.get(mainPlayerName);
+                    if (p && activeView==='v4') {
+                        const sign=n=>(n>0?'+':'')+n+'점';
+                        const later=p.placementMmr!==null && p.records.length>p.placementGames;
+                        growthRoot.insertAdjacentHTML('afterbegin',
+                            '<div class="growth-mini-card"><span>시즌 시작 대비</span><strong>'+sign(Math.round(p.mmr)-Math.round(p.startMmr))+'</strong></div>'+
+                            '<div class="growth-mini-card"><span>배치 완료 후</span><strong>'+(later?sign(Math.round(p.mmr)-Math.round(p.placementMmr)):'—')+'</strong></div>');
+                    }
+                    return p?.records||[];
+                });
 
                 renderMatchHistory(playerHistory, false); 
                 renderMMRChart(playerHistory); 

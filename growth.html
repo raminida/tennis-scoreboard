@@ -265,6 +265,25 @@
 .growth-story .growth-featured:not([hidden]){display:inline-flex;align-items:center;min-height:42px;color:#fff;text-underline-offset:4px;font-size:.86rem;font-weight:750}
 @media(max-width:540px){.identity .growth-story{padding-top:11px}.growth-story p{font-size:.9rem;line-height:1.6}}
 </style>
+<style>
+#hosu-growth{margin:16px 0;color:var(--ink);font-variant-numeric:tabular-nums}
+#hosu-growth .hosu-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#hosu-growth h2{margin:4px 0;font-size:clamp(20px,4vw,26px);line-height:1.3}
+#hosu-growth .hosu-rank{color:var(--green);background:var(--tint);padding:6px 12px;border-radius:30px;font-size:14px}
+#hosu-growth .hosu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#hosu-growth .hosu-grid div{background:var(--tint);padding:14px;border-radius:14px}
+#hosu-growth .hosu-grid strong{display:block;font-size:clamp(19px,3vw,26px);margin:3px 0;letter-spacing:-.4px}
+#hosu-growth .hosu-grid span{font-size:13px;font-weight:700}
+#hosu-growth small,#hosu-growth p{color:var(--muted);font-size:12px;line-height:1.6;word-break:keep-all}
+#hosu-growth p{margin:6px 0}
+#hosu-growth .hosu-diff{display:grid;grid-template-columns:1.4fr 1fr 1fr;align-items:center;font-size:14px;text-align:right}
+#hosu-growth .hosu-diff>*{padding:8px 4px;border-bottom:1px solid var(--line)}
+#hosu-growth .hosu-diff>:nth-child(3n+1){text-align:left}
+#hosu-growth .hosu-diff>:nth-child(3n){font-weight:800;color:var(--green)}
+#hosu-growth summary{cursor:pointer;font-weight:700;padding:7px 0;font-size:14px}
+#hosu-growth .hosu-plot{width:100%;height:90px;display:block;margin-top:12px}
+@media(max-width:650px){#hosu-growth .hosu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#hosu-growth .hosu-grid div{padding:10px}#hosu-growth .hosu-diff{font-size:12px}#hosu-growth .hosu-grid small{font-size:11px}}
+</style>
 </head>
 <body><nav class="desktop-site-nav" aria-label="호수오픈 PC 페이지 이동">
 <a href="index.html"><span class="desktop-nav-icon" aria-hidden="true">🎾</span><span>경기입력</span></a>
@@ -278,6 +297,7 @@
 <header class="topbar"><a href="index.html" class="brand">HOSU<span>OPEN</span></a><nav class="nav"><button id="theme" class="theme" aria-label="테마 전환">☾</button></nav></header>
 <div class="intro"><div><div class="eyebrow">THE GROWTH JOURNEY</div><h1>나의 테니스 성장 스토리</h1><p>승패를 넘어, 조금씩 달라진 나의 테니스를 기록합니다.</p></div><div class="status" id="status" aria-live="polite">경기 기록 연결 중...</div></div>
 <section class="identity"><div><label for="player-search">성장 스토리의 주인공 찾기</label><div class="selector-wrap player-search-wrap"><input id="player-search" type="search" autocomplete="off" placeholder="이름 입력해서 빠르게 검색" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="player-suggestions" aria-label="선수 이름 검색"><div id="player-suggestions" role="listbox" class="player-suggestions" hidden></div><select id="player" hidden aria-label="현재 선택된 선수"><option value="">기록 로딩 중</option></select><div id="player-style" class="player-style">주손·백핸드: 정보 미등록</div><div id="match-type" class="match-type" aria-live="polite">남자는 남복 · 여자는 여복만 분석합니다.</div></div></div><article class="growth-story" aria-label="코트에 쌓인 이야기"><div class="growth-story-meta"><span>코트에 쌓인 이야기</span><time id="growth-story-date" hidden></time></div><h2 id="growth-story-title" hidden></h2><div id="growth-story-body" aria-live="polite"></div><p class="growth-proof" id="growth-story-proof" hidden></p><a id="growth-featured" class="growth-featured" hidden></a></article></section>
+<section class="surface" id="hosu-growth" hidden aria-label="이번 겨울 호수 점수"></section>
 <section class="surface" id="weekly-growth" aria-labelledby="weekly-title"><div class="section-top"><div><span class="eyebrow">ALL SEASONS · INDIRECT-LED GROWTH</span><h2 id="weekly-title">주간 성장 발자국</h2><p class="subtitle">② 간접 개선 중심 · ① 직접 재대결 개선도 한 선에 반영</p></div><div class="chart-view-switch" role="group" aria-label="그래프 범위"><button type="button" id="chart-all" class="active" aria-pressed="true">전체 시즌</button><button type="button" id="chart-recent" aria-pressed="false">최근 24주</button></div></div><div class="chart-scroll-caption">2025 여름부터 현재까지 · 한 화면에 모두 표시</div><div class="chartbox" id="chart" tabindex="0" aria-label="간접 비교 중심의 1·2순위 통합 누적 개선 성장선, 좌우 스크롤 없이 표시"><div class="nothing">주간 개선 기록 계산 중...</div></div><div class="chart-key" id="chart-key" aria-label="주간 개선 선 색상 안내"><span><i class="growth-mid"></i>② 간접 개선</span><span><i class="growth-high"></i>① 직접 개선 포함</span><span><i class="growth-flat"></i>새 최고기록 없음</span><span><i class="growth-rest"></i>경기 공백</span></div><div class="chartnotes"><span id="chart-caption"></span><span class="desktop-only">선의 해당 위치를 누르면 주간 직접·간접 개선 근거를 확인할 수 있어요.</span></div><div class="week-navigator"><button type="button" id="week-prev" aria-label="이전 기록이 있는 주">← 이전 주</button><div class="weekdetail" id="week-detail" aria-live="polite"></div><button type="button" id="week-next" aria-label="다음 기록이 있는 주">다음 주 →</button></div><div id="week-evidence" class="inline-detail" hidden style="margin-top:10px"></div><details class="date-caveat"><summary>기록 날짜 정확도 안내</summary><p class="period-warning" id="date-warning">※ 기존 기록은 실제 경기일이 없으면 회차 최초 저장일로 대체됩니다.</p></details></section>
 <div class="detail-filter-heading">아래 세부 기록에 적용할 조회 조건</div>
 <div class="growth-scope-guide"><span class="scope-pill">주간 성장 그래프 · 전체 시즌 고정</span> 아래 필터는 개별 상세 기록에만 적용됩니다.</div>
@@ -294,6 +314,7 @@
 </div>
 <nav class="mobile-dock" aria-label="호수오픈 모바일 메뉴"><a href="index.html"><span aria-hidden="true">🎾</span><b>경기입력</b></a><a href="growth.html" class="current" aria-current="page"><span aria-hidden="true">📈</span><b>성장기록</b></a><a href="h2h.html"><span aria-hidden="true">👤</span><b>개인기록</b></a><a href="partner.html"><span aria-hidden="true">🤝</span><b>파트너</b></a><a href="dash.html"><span aria-hidden="true">📊</span><b>대시보드</b></a><a href="hall_of_fame.html"><span aria-hidden="true">🏆</span><b>명예전당</b></a></nav>
 
+<script src="./hosu-score-30.js"></script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
@@ -334,10 +355,10 @@ function genderFor(name){return state.genderMap[name]===true?'여성':'남성';}
 function eligibleKind(m){const names=[m.player,m.partner,...m.opponents],women=names.filter(n=>state.genderMap[n]===true).length;return women===4?'여복':women===0?'남복':'제외';}
 function applyEligibleMatches(){state.eligibleMatches=state.matches.filter(m=>eligibleKind(m)!=='제외');state.excludedMixed=Math.round((state.matches.length-state.eligibleMatches.length)/4);state.preRatings=computePreRatings(state.eligibleMatches);}
 function getScope(){const sea=$('season').value,from=$('from').value,to=$('to').value;return state.eligibleMatches.filter(m=>(sea==='all'||sea===m.season)&&(!from||(m.date&&keyDate(m.date)>=from))&&(!to||(m.date&&keyDate(m.date)<=to)));}
-function playerNames(){return [...new Set(state.eligibleMatches.map(m=>m.player))].sort((a,b)=>a.localeCompare(b,'ko'));}
+function playerNames(){return [...new Set([...state.eligibleMatches.map(m=>m.player),...(state.sample?[]:state.winter?.keys()||[])])].sort((a,b)=>a.localeCompare(b,'ko'));}
 function playersRows(){let rows=getScope().filter(m=>m.player===$('player').value&&m.format===$('format').value);if($('partnerfilter').value)rows=rows.filter(m=>m.partner===$('partnerfilter').value);return rows.sort(byTime);}
 function paintProfile(){const n=$('player').value,pr=state.profiles[n]||{},h={right:'오른손잡이',left:'왼손잡이'},b={one:'원핸드 백핸드',two:'투핸드 백핸드'};
- $('player-style').textContent=[h[pr.hand],b[pr.backhand]].filter(Boolean).join(' · ')||'주손·백핸드 정보 미등록 · 메인 > 선수 관리에서 등록';$('match-type').textContent=n?`${genderFor(n)} 선수 · ${genderFor(n)==='여성'?'여자복식':'남자복식'} 전용 성장 분석`:'남복·여복 전용 분석';}
+ $('player-style').textContent=[h[pr.hand],b[pr.backhand]].filter(Boolean).join(' · ')||'주손·백핸드 정보 미등록 · 메인 > 선수 관리에서 등록';$('match-type').textContent=n?`${genderFor(n)} 선수 · ${genderFor(n)==='여성'?'여자복식':'남자복식'} 주간 성장 분석`:'남복·여복 전용 분석';}
 function choosePlayer(name,persist=true){const select=$('player');if(![...select.options].some(o=>o.value===name))return;
  select.value=name;$('player-search').value=name;closeSuggestions();
  if(persist&&!state.sample){try{localStorage.setItem(STORE_KEY,name);savedPlayer=name;}catch(e){}}
@@ -723,8 +744,54 @@ async function loadEditorialStories(){
  finally{editorialLoading=false;renderEditorialStory($('player').value);}
 }
 
+function renderHosu(player){
+ const box=$('hosu-growth');
+ box.hidden=state.sample || !player || !['v4','all'].includes($('season').value);
+ if(box.hidden)return;
+ const p=state.winter?.get(player);
+ if(!p){
+  box.textContent=state.winter?'이번 겨울 호수 점수는 첫 경기를 치르면 표시됩니다.':'경기표가 부족해 이번 겨울 점수를 계산하지 못했습니다.';
+  return;
+ }
+ const ranked=[...state.winter.values()].filter(HosuScore.eligible).sort(HosuScore.order);
+ const status=HosuScore.status(p),rank=status==='정식'?(ranked.indexOf(p)+1)+'위 / '+ranked.length+'명':status;
+ const n=p.records.length,round=Math.round;
+ const signed=(x,d=0)=>(x>0?'+':'')+x.toFixed(d);
+ const points=x=>round(x).toLocaleString('ko-KR');
+ const delta=x=>'<strong style="color:var(--'+(x>0?'green':x<0?'red':'ink')+')">'+signed(x)+'점</strong>';
+ const tile=(title,value,note)=>'<div><span>'+title+'</span>'+value+'<small>'+note+'</small></div>';
+ const later=p.placementMmr!==null && n>p.placementGames;
+ const peak=p.rounds.filter((v,i,a)=>i>0&&v.mmr>Math.max(...a.slice(0,i).map(r=>r.mmr)));
+ const trend=[p.startMmr,...p.rounds.map(r=>r.mmr)];
+ const lo=Math.min(...trend)-3,hi=Math.max(...trend)+3;
+ const coords=trend.map((v,i)=>[4+592*i/(trend.length-1),84-78*(v-lo)/(hi-lo)]);
+ const line=coords.map(c=>c.join(',')).join(' ');
+ const chart='<svg class="hosu-plot" role="img" aria-label="시즌 시작부터 회차별 호수 점수" viewBox="0 0 600 90" preserveAspectRatio="none">'+
+   '<path d="M4 '+coords[0][1]+' H596" stroke="var(--muted)" stroke-dasharray="5 5" opacity=".6"/>'+
+   '<polygon points="4,90 '+line+' 596,90" fill="var(--teal)" opacity=".10"/>'+
+   '<polyline fill="none" points="'+line+'" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+ function summarize(games){
+  const w=games.filter(g=>g.isWinner).length;
+  return [w+'승 '+(games.length-w)+'패',signed(avg(games,g=>g.margin),2),signed(w-games.reduce((s,g)=>s+g.expected,0),1)+'승'];
+ }
+ const now=summarize(p.records.slice(-10));
+ const before=n>=20?summarize(p.records.slice(-20,-10)):['—','—','—'];
+ const table='<div class="hosu-diff"><b>경기력 비교</b><b>직전 10경기</b><b>최근 '+Math.min(n,10)+'경기</b>'+
+  ['승패','평균 득실차','예상 승수 대비'].map((label,i)=>'<span>'+label+'</span><span>'+before[i]+'</span><span>'+now[i]+'</span>').join('')+'</div>';
+ box.innerHTML='<div class="hosu-head"><div><span class="eyebrow">2026/27 겨울 · 30% 이월</span><h2>'+safe(player)+'의 호수 점수</h2></div><b class="hosu-rank">'+rank+'</b></div>'+
+  '<div class="hosu-grid">'+tile('현재 점수','<strong>'+points(p.mmr)+'점</strong>',n+'경기 · '+p.wins+'승 '+p.losses+'패')+
+  tile('시즌 시작 대비',delta(round(p.mmr)-round(p.startMmr)),'시작 '+points(p.startMmr)+'점')+
+  tile('배치 완료 후',later?delta(round(p.mmr)-round(p.placementMmr)):'<strong>—</strong>',p.placementMmr===null?'배치까지 '+(6-n)+'경기':p.placementRound+'회 · '+points(p.placementMmr)+'점')+
+  tile('시즌 최고점','<strong>'+points(p.peakMmr)+'점</strong>',p.peakRound+'회 · '+peak.length+'회 갱신')+'</div>'+
+  chart+'<div class="hosu-head"><small>시작 '+points(p.startMmr)+'점 · 점선</small><small>최근 '+p.rounds.at(-1).round+'회 · '+points(p.mmr)+'점</small></div>'+
+  '<details><summary>시즌 최고점 기록 보기</summary><p>'+[p.rounds[0],...peak].map(v=>v.round+'회 '+points(v.mmr)+'점').join(' → ')+'</p></details>'+
+  table+(n<20?'<p>두 구간을 비교하려면 '+(20-n)+'경기가 더 필요합니다.</p>':'')+
+  '<p>이번 겨울 전체 복식 기준이며 혼복도 포함합니다. 득실차는 6게임 기준으로 환산합니다. 예상 승수 대비는 실제 승수에서 회차 시작 시 두 팀의 점수로 예상한 승수를 뺀 값입니다.</p>'+
+  '<p>6경기를 채운 회차가 끝난 뒤부터 배치 후 변화를 표시합니다. 최고점은 출전 회차 종료 기준입니다. 파트너와 상대에 따른 변화도 아래 성장 기록과 함께 살펴보세요.</p>';
+}
 function render(){
  const player=$('player').value;
+ renderHosu(player);
  const history=enrich(state.eligibleMatches.filter(m=>m.player===player).slice().sort(byTime));
  const direct=improvementEvents(history),indirect=indirectImprovementEvents(history,direct);
  const weeks=weekSeries(history,direct,indirect),valid=weeks.filter(p=>p.valid),last=valid[valid.length-1];
@@ -763,6 +830,7 @@ async function load(){setStatus('2025~2026/27 전체 시즌 기록 불러오는 
   const rankedPromise=Promise.race([Promise.allSettled(SEASONS.map(v=>getDoc(doc(db,'league','data','rankings',v.id)))),timeout(8500)]).catch(e=>{console.warn('명부 성별 병렬 로드 실패',e);return [];});
   const docs=await Promise.race([Promise.all(SEASONS.map(v=>getDoc(doc(db,'league','data','schedule',v.id)))),timeout(18000)]);
   const entries=SEASONS.map((v,i)=>({season:v.id,matches:docs[i].exists()?(docs[i].data().matches||[]):[]}));const result=normalizeMatches(entries);
+  state.winter = docs.every(s=>s.exists()) ? HosuScore.play(entries[0].matches,HosuScore.carry(entries.slice(1).reverse().map(e=>e.matches))).people : null;
   state.matches=result.matches;state.sample=false;state.excluded=result.excluded;
   const gender={};
   try{

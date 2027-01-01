@@ -289,7 +289,8 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
         </div>
     </div>
 
-    <script type="module">
+    <script src="./hosu-score-30.js"></script>
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
         import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
@@ -321,11 +322,11 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
             return params.get('season') || 'v4'; // 기본값을 v3로 업데이트
         };
 
-        const calculateSeasonRecords = (players) => {
+        const calculateSeasonRecords = (players,winter) => {
             if (!players || players.length === 0) return null;
             
             const mvp = [...players].sort((a, b) => (b.championships || 0) - (a.championships || 0))[0];
-            const highestMmrPlayer = [...players].sort((a, b) => b.mmr - a.mmr)[0];
+            const highestMmrPlayer = (winter?players.filter(HosuScore.eligible):[...players]).sort(HosuScore.order)[0] || { name:'배치 중', mmr:0 };
             const mostWinsPlayer = [...players].sort((a, b) => (b.wins || 0) - (a.wins || 0))[0];
             const bestWinRatePlayer = players
                 .filter(p => ((p.wins || 0) + (p.losses || 0)) >= 50)
@@ -342,7 +343,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 return;
             }
 
-            const records = calculateSeasonRecords(players);
+            const records = calculateSeasonRecords(players,season.version==='v4');
             if (!records) return;
 
             const sectionHTML = `
@@ -389,7 +390,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                     cumulativeStats[p.name].losses += (p.losses || 0);
                     cumulativeStats[p.name].championships += (p.championships || 0);
                     
-                    if(((p.wins||0)+(p.losses||0))>0 && p.mmr > allTimeHighestMmr.mmr) {
+                    if((season.version!=='v4'||HosuScore.eligible(p)) && ((p.wins||0)+(p.losses||0))>0 && p.mmr > allTimeHighestMmr.mmr) {
                         allTimeHighestMmr = { player: p.name, mmr: p.mmr };
                     }
                 });

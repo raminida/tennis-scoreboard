@@ -297,7 +297,8 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
     </div>
     <div id="toast" class="toast"></div>
 
-    <script type="module">
+    <script src="./hosu-score-30.js"></script>
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
         import { getFirestore, doc, getDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
@@ -524,11 +525,12 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 chemistryStats[cleanWinners[1]].add(cleanWinners[0]);
             });
             
-            const maleMvpCandidates = playedPlayers.filter(p => !p.isFemale).sort((a,b) => (b.mmr || 0) - (a.mmr || 0));
+            const rankedPlayers = view==='v4' ? playedPlayers.filter(HosuScore.eligible) : playedPlayers;
+            const maleMvpCandidates = rankedPlayers.filter(p => !p.isFemale).sort((a,b) => (b.mmr || 0) - (a.mmr || 0));
             if (maleMvpCandidates.length > 0) awards.mvpMale.winner = { name: maleMvpCandidates[0].name, value: `${Math.round(maleMvpCandidates[0].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
             if (maleMvpCandidates.length > 1) awards.mvpMale.runnerUp = { name: maleMvpCandidates[1].name, value: `${Math.round(maleMvpCandidates[1].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
             
-            const femaleMvpCandidates = playedPlayers.filter(p => p.isFemale).sort((a,b) => (b.mmr || 0) - (a.mmr || 0));
+            const femaleMvpCandidates = rankedPlayers.filter(p => p.isFemale).sort((a,b) => (b.mmr || 0) - (a.mmr || 0));
             if (femaleMvpCandidates.length > 0) awards.mvpFemale.winner = { name: femaleMvpCandidates[0].name, value: `${Math.round(femaleMvpCandidates[0].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
             if (femaleMvpCandidates.length > 1) awards.mvpFemale.runnerUp = { name: femaleMvpCandidates[1].name, value: `${Math.round(femaleMvpCandidates[1].mmr)}점` + (view === 'alltime' ? ' (Peak)' : '') };
 
@@ -586,15 +588,15 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 }
 
                 const playerHistory = history.map(h => ({ mmr: h[cleanPlayerName.replace(/\./g, '_')], date: getJsDate(h.createdAt) })).filter(e => e.mmr);
-                if (playerHistory.length >= 2) {
-                    const firstMmr = playerHistory[0].mmr;
-                    const mmrGrowth = player.mmr - firstMmr;
+                if (view==='v4' ? HosuScore.eligible(player) && player.placementMmr!=null && player.totalSets>player.placementGames : playerHistory.length >= 2) {
+                    const firstMmr = view==='v4' ? player.placementMmr : playerHistory[0].mmr;
+                    const mmrGrowth = Math.round(player.mmr) - Math.round(firstMmr);
                     if (mmrGrowth > awards.mostImproved.maxScore) {
                         awards.mostImproved.runnerUp = awards.mostImproved.winner;
                         awards.mostImproved.maxScore = mmrGrowth;
-                        awards.mostImproved.winner = { name: player.name, value: `+${Math.round(mmrGrowth)}점`, score: mmrGrowth };
+                        awards.mostImproved.winner = { name: player.name, value: `${mmrGrowth>0?'+':''}${Math.round(mmrGrowth)}점`, score: mmrGrowth };
                     } else if (mmrGrowth > (awards.mostImproved.runnerUp?.score || -Infinity)) {
-                        awards.mostImproved.runnerUp = { name: player.name, value: `+${Math.round(mmrGrowth)}점`, score: mmrGrowth };
+                        awards.mostImproved.runnerUp = { name: player.name, value: `${mmrGrowth>0?'+':''}${Math.round(mmrGrowth)}점`, score: mmrGrowth };
                     }
                 }
                 const dominantWinCount = parseInt((player.dominantWins || "0%(0)").match(/\((\d+)/)?.[1] || '0');
@@ -608,7 +610,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                         awards.dominantForce.runnerUp = { name: player.name, value: `압도승률 ${((dominantWinCount/totalGames(player))*100).toFixed(0)}%`, score: dominantScore };
                     }
                 }
-                const peakMmr = Math.max(...playerHistory.map(h => h.mmr), player.mmr);
+                const peakMmr = view==='v4'? (player.peakMmr??player.mmr) : Math.max(...playerHistory.map(h => h.mmr), player.mmr);
                 if (peakMmr > awards.peakMmr.maxScore) {
                     awards.peakMmr.runnerUp = awards.peakMmr.winner;
                     awards.peakMmr.maxScore = peakMmr;
@@ -656,7 +658,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
             } : {
                 mvpMale: { title: "시즌 MVP (남)", icon: "👑" },
                 mvpFemale: { title: "시즌 MVP (여)", icon: "👑" },
-                mostImproved: { title: "시즌 발전상", icon: "🚀" },
+                mostImproved: { title: view==='v4'?'배치 후 발전상':'시즌 발전상', icon: "🚀" },
                 dominantForce: { title: "압도적 포스", icon: "💣" },
                 winKing: { title: "시즌 다승왕", icon: "🏆" },
                 playerOfMonth: { title: "이달의 선수", icon: "🌟" },
@@ -762,7 +764,11 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                 setTimeout(async () => {
                     if (token !== dashboardRequestToken) return;
                     try {
-                        const histories = await Promise.all(seasonIds.map(readSeasonHistory));
+                        const histories = await Promise.all(seasonIds.map((id,i)=>{
+                            if(id!=='v4') return readSeasonHistory(id);
+                            const starts=HosuScore.savedStarts(rankSnaps[i].data()?.players||[]);
+                            return HosuScore.play(scheduleSnaps[i].data()?.matches||[],starts).history;
+                        }));
                         if (token !== dashboardRequestToken) return;
                         fullMmrHistory = histories.flat().filter(h => h?.createdAt)
                             .sort((a,b) => getJsDate(a.createdAt) - getJsDate(b.createdAt));
@@ -781,7 +787,7 @@ th{background:var(--bg-color)!important;color:var(--text-secondary-color)!import
                         calculateAndRenderAwards(allPlayersData, fullMmrHistory, allMatches, view);
                         const selected = Array.from(selector.selectedOptions).map(opt => opt.value);
                         const topPlayers = [...allPlayersData]
-                            .filter(p => totalGames(p) > 0)
+                            .filter(p => view==='v4'?HosuScore.eligible(p):totalGames(p)>0)
                             .sort((a,b)=>(b.mmr || 1500)-(a.mmr || 1500)).slice(0,3).map(p=>p.name);
                         renderMmrChart(fullMmrHistory, selected.length ? selected : topPlayers,
                             view === 'alltime' ? 12 : 2);

@@ -560,6 +560,14 @@
             </div>
 
             <div id="potw-container"></div>
+            <div id="hosu-rules" style="border-left:4px solid var(--primary-color);padding:8px 14px;margin:12px 0;font-size:.88rem;line-height:1.7">
+              <b>호수 점수 · 30% 이월</b>　<span id="hosu-count"></span>
+              <details><summary style="cursor:pointer">점수와 순위 기준</summary>
+                1,500점에서 지난 시즌 재계산 점수와 1,500점 차이의 30%를 더해 시작합니다. 직전 시즌 미출전자는 1,500점으로 시작합니다.<br>
+                복식 두 팀의 평균 점수와 득실차를 반영해 회차가 끝날 때 정산합니다. 4점제는 60%만 반영합니다.<br>
+                6경기부터 정식 순위에 오릅니다. 8주 이상 쉬면 점수를 유지한 채 휴면으로 표시합니다. 성별 탭에서도 혼복을 포함한 개인 점수는 같습니다.
+              </details>
+            </div>
             <div class="ranking-controls">
                 <div class="ranking-filter">
                     <button class="filter-btn active" data-filter="all">통합 순위</button>
@@ -575,7 +583,7 @@
                         <tr>
                             <th data-sort="rank">순위</th>
                             <th data-sort="player">선수</th>
-                            <th data-sort="mmr">MMR</th>
+                            <th data-sort="mmr">호수 점수</th>
                             <th>최근 전적</th> 
                             <th data-sort="championships">우승</th>
                             <th data-sort="wins">승</th>
@@ -749,7 +757,8 @@
         }
     })();
     </script>
-    <script type="module">
+    <script src="./hosu-score-30.js"></script>
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
@@ -1153,12 +1162,32 @@
                 genderFilteredData = [...rankingData];
             }
 
+            const winter = activeView === CURRENT_SEASON_VERSION;
+            document.getElementById('hosu-rules').hidden = !winter;
+            document.querySelector('#ranking-table [data-sort="mmr"]').textContent =
+                winter ? '호수 점수' : activeView==='alltime' ? '통산 MMR (기존식)' : '시즌 MMR';
+            if (winter) {
+                const groups = {'정식':0,'배치':1,'휴면':2};
+                const counts = [0,0,0];
+                genderFilteredData = genderFilteredData.filter(p=>p.wins+p.losses>0)
+                    .sort(HosuScore.order).map(p=>{
+                        const state = HosuScore.status(p), group = groups[state];
+                        counts[group]++;
+                        return {...p,group,rank:group ? state : counts[0]};
+                    });
+                document.getElementById('hosu-count').textContent =
+                    '정식 '+counts[0]+'명 · 배치 '+counts[1]+'명 · 휴면 '+counts[2]+'명';
+            }
             genderFilteredData.sort((a, b) => {
+                if (winter && a.group !== b.group) return a.group - b.group;
+                if (winter && !a.group && sortKey === 'rank') return (sortOrder==='asc'?1:-1)*(Number(a.rank)-Number(b.rank));
+                if (winter && (sortKey === 'mmr'||sortKey === 'rank')) return (sortOrder==='asc'?-1:1)*HosuScore.order(a,b);
+
                 const valA = a[sortKey];
                 const valB = b[sortKey];
                 let compare = 0;
                 if (sortKey === 'player') {
-                    compare = (valA || '').localeCompare(valB || '', 'ko');
+                    compare = a.name.localeCompare(b.name, 'ko');
                 } else if (sortKey === 'bestPartner') {
                     const winsA = parseInt((valA || '').match(/(\d+)승/)?.[1] || 0);
                     const winsB = parseInt((valB || '').match(/(\d+)승/)?.[1] || 0);
@@ -1169,7 +1198,7 @@
                 return sortOrder === 'asc' ? -compare : compare;
             });
 
-            genderFilteredData.forEach((player, index) => {
+            if (!winter) genderFilteredData.forEach((player, index) => {
                 player.rank = index + 1;
             });
 
@@ -1395,6 +1424,16 @@
             });
 
             const allCalculatedPlayers = Object.values(players);
+            return finishRanking(allCalculatedPlayers,allMatches,globalGenderMap,filterType);
+        };
+
+        // Keep archived standings independent of the winter scoring rules.
+        function winterRanking(matches, initial, genders, starts) {
+            const {players,accepted} = HosuScore.roster(matches,initial,genders,starts);
+            return finishRanking(players,accepted,genders,'all');
+        }
+
+        function finishRanking(allCalculatedPlayers,allMatches,globalGenderMap,filterType) {
             const partnerStats = {}, roundWinsAll = {}, derivedStats = {};
 
             allMatches.forEach(match => {
@@ -1511,13 +1550,17 @@
         const seasonDocument = (kind, season) => doc(db, BASE_COLLECTION, 'data', kind, season);
         const leagueCollection = prefix => collection(db, BASE_COLLECTION, 'data', prefix + '-' + CURRENT_SEASON_VERSION);
         const readRankingDocuments = transaction => Promise.all(
-            [SEASON_V1, SEASON_V2, SEASON_V3, CURRENT_SEASON_VERSION].map(season =>
-                transaction.get(seasonDocument('rankings', season)))
+            [
+                ...[SEASON_V1, SEASON_V2, SEASON_V3, CURRENT_SEASON_VERSION].map(season =>
+                    transaction.get(seasonDocument('rankings', season))),
+                ...[SEASON_V1, SEASON_V2, SEASON_V3].map(season =>
+                    transaction.get(seasonDocument('schedule', season)))
+            ]
         );
 
         const writeSeasonRanking = (transaction, matches, rankingDocs, saveId) => {
             const genderMap = {};
-            rankingDocs.forEach(snapshot => (snapshot.data()?.players || []).forEach(player => {
+            rankingDocs.slice(0,4).forEach(snapshot => (snapshot.data()?.players || []).forEach(player => {
                 if (player.isFemale) genderMap[player.name] = true;
             }));
             const savedPlayers = rankingDocs[3].data()?.players || [];
@@ -1526,15 +1569,15 @@
                 name: player.name, isFemale: !!(player.isFemale || genderMap[player.name]),
                 championships: 0, lastGameTimestamp: null
             }]));
-            const players = calculateRankingFromMatches(matches, initialPlayers, genderMap, 'all');
-            applyDecayToRankings(players);
+            const starts = HosuScore.carry(rankingDocs.slice(4).map(s=>s.data()?.matches));
+            const players = winterRanking(matches,initialPlayers,genderMap,starts);
 
             transaction.set(seasonDocument('rankings', CURRENT_SEASON_VERSION), {
-                players, lastProcessedRound: Math.max(0, ...matches.map(match => match.round)),
+                players, scoreVersion:HosuScore.version, lastProcessedRound: Math.max(0, ...matches.map(match => match.round)),
                 lastUpdated: serverTimestamp()
             }, {merge: true});
             transaction.set(doc(leagueCollection('rankingHistory'), saveId), {
-                ...Object.fromEntries(players.map(player => [player.name.replace(/\./g, '_'), player.mmr])),
+                ...Object.fromEntries(players.filter(p=>p.totalSets).map(player => [player.name.replace(/\./g, '_'), Math.round(player.mmr)])),
                 createdAt: serverTimestamp()
             });
         };
@@ -1615,10 +1658,11 @@
         const downloadCSV = () => {
             let rankingCSV = `\uFEFF순위,선수,MMR,우승,승,패,승률(%),평균 게임 득실,접전승률(%),압도승률(%),압도패률(%),최고 파트너\n`; 
             document.querySelectorAll('#ranking-table tbody tr').forEach(row => {
+                if (!row.querySelector('.ranking-player')) return;
                 const rawName = row.querySelector('.ranking-player').value.trim();
                 const player = rawName.replace(/\*/g, '');
                 if (player) {
-                    const rank = row.cells[0].textContent.split(' ')[0];
+                    const rank = row.cells[0].firstChild.textContent;
                     const mmr = row.querySelector('.mmr').value;
                     const championships = row.querySelector('.championship-star')?.dataset.count || '0';
                     const wins = row.querySelector('.wins').value;
@@ -1846,9 +1890,7 @@
 
         const renderCurrentSeasonFilter = () => {
             if (!scheduleEditorReady || !currentRankingReady || currentFilter === 'all') return;
-            const players = calculateRankingFromMatches(allMatchesData, currentInitialPlayersMap, currentGlobalGenderMap, currentFilter);
-            applyDecayToRankings(players);
-            updateRankingTable(players, currentPotw, false);
+            updateRankingTable(allPlayersData,currentPotw,false);
         };
 
         let viewLoadVersion = 0;
@@ -1905,18 +1947,19 @@
                         };
                     });
 
-                    if (currentFilter === 'all') {
-                        const displayPlayers = (!docSnap.exists() && allMatchesData.length)
-                            ? calculateRankingFromMatches(allMatchesData, Object.fromEntries(dbPlayers.map(p=>[p.name,p])),
-                                Object.fromEntries(dbPlayers.map(p=>[p.name,!!p.isFemale])), 'all')
-                            : dbPlayers;
-                        updateRankingTable(displayPlayers, data.potw || null, true); 
-                    } else {
-                        allPlayersData = dbPlayers;
-                        currentPotw = data.potw || null;
-                        renderCurrentSeasonFilter();
+                    if (data.scoreVersion !== HosuScore.version || dbPlayers.some(p=>p.startMmr==null)) {
+                        try {
+                            const snapshots = await Promise.all(['v1','v2','v3','v4'].map(id=>getDoc(seasonDocument('schedule',id))));
+                            if (requestVersion!==viewLoadVersion || snapshotVersion!==rankingSnapshotVersion) return;
+                            const starts = HosuScore.carry(snapshots.slice(0,3).map(s=>s.data()?.matches));
+                            dbPlayers = winterRanking(snapshots[3].data()?.matches||[],currentInitialPlayersMap,currentGlobalGenderMap,starts);
+                        } catch (e) {
+                            console.error(e);
+                            showToast('겨울 점수를 불러오지 못했습니다. 새로고침해 주세요.');
+                            return;
+                        }
                     }
-
+                    updateRankingTable(dbPlayers,data.potw||null,true);
                 }, (error) => console.error("Ranking onSnapshot failed:", error));
 
             } else {
@@ -2191,7 +2234,7 @@
                 
                 if (currentFilter === 'all') {
                     updateRankingTable(allPlayersData, currentPotw, false);
-                } else if ([SEASON_V1, SEASON_V2, SEASON_V3].includes(activeView)) {
+                } else if (activeView !== 'alltime') {
                     // 보관 시즌은 원본 랭킹에 성별 조건만 적용 (과거 MMR 재계산 안 함).
                     updateRankingTable(allPlayersData.filter(p => currentFilter === 'female' ? !!p.isFemale : !p.isFemale), currentPotw, false);
                 } else {
