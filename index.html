@@ -364,7 +364,7 @@
 .growth-cta h2{margin:0 0 7px;font-size:1.35rem;border:0;padding:0;color:var(--primary-color)}
 .growth-cta p{margin:0;font-size:.95rem;line-height:1.65;color:var(--text-secondary-color)}
 .growth-link{display:inline-block;padding:12px 20px;background:var(--primary-color);color:white!important;text-decoration:none;border-radius:10px;font-weight:800;white-space:nowrap}
-.growth-legacy-note{color:var(--text-secondary-color);font-size:.9rem;line-height:1.7;margin-bottom:14px}
+
 .growth-mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .growth-mini-card{background:var(--surface-color);border:1px solid var(--border-color);border-radius:10px;padding:16px}
 .growth-mini-card span{display:block;font-size:.8rem;color:var(--text-secondary-color)}
@@ -408,7 +408,7 @@
  #ranking-table input.readonly{font-size:12px}
  #ranking-search{max-width:none;width:100%;min-height:43px;font-size:16px}
  .ranking-controls{gap:10px}.ranking-filter{width:100%;display:flex;gap:6px}.ranking-filter .filter-btn{flex:1;min-width:0;font-size:12px;padding:9px 5px}
- .season-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:5px;padding-bottom:6px}
+ .season-tabs{margin-bottom:10px;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:5px;padding-bottom:6px}
  .season-tabs .tab-btn{flex:0 0 auto;min-height:43px;white-space:nowrap;font-size:12px;padding:9px 11px}
  .growth-mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  #legacy-panel>.legacy-content{padding:10px 8px 14px}
@@ -550,8 +550,6 @@
 
 
             <h2 id="ranking-main-title">2026/27 겨울시즌 순위표</h2>
-            <p class="growth-legacy-note">순위표는 삭제하지 않습니다. 지난 기록 확인과 데이터 호환을 위한 보존 영역이며, 새로운 메인 평가는 개인 성장 기록입니다.</p>
-            
             <div class="season-tabs" id="season-tabs-container">
                 <button class="tab-btn active" data-view="v4">2026/27 겨울시즌</button>
                 <button class="tab-btn" data-view="v3">2026 여름시즌</button>
@@ -561,15 +559,6 @@
             </div>
 
             <div id="potw-container"></div>
-            <div id="hosu-rules" style="border-left:4px solid var(--primary-color);padding:8px 14px;margin:12px 0;font-size:.88rem;line-height:1.7">
-              <b>호수 점수 · 30% 이월</b>　<span id="hosu-count"></span>
-              <div id="career-note" hidden>모든 시즌의 승패를 합산하고, 매 시즌 30% 이월로 다시 계산한 마지막 출전 점수를 표시합니다. 위 경기표는 이번 겨울 시즌에 저장됩니다.</div>
-              <details><summary style="cursor:pointer">점수와 순위 기준</summary>
-                1,500점에서 지난 시즌 재계산 점수와 1,500점 차이의 30%를 더해 시작합니다. 직전 시즌 미출전자는 1,500점으로 시작합니다.<br>
-                복식 두 팀의 평균 점수와 득실차를 반영해 회차가 끝날 때 정산합니다. 4점제는 60%만 반영합니다.<br>
-                6경기부터 정식 순위에 오릅니다. 8주 이상 쉬면 점수를 유지한 채 휴면으로 표시합니다. 성별 탭에서도 혼복을 포함한 개인 점수는 같습니다.
-              </details>
-            </div>
             <div class="ranking-controls">
                 <div class="ranking-filter">
                     <button class="filter-btn active" data-filter="all">통합 순위</button>
@@ -1173,20 +1162,16 @@
             }
 
             const winter = activeView === CURRENT_SEASON_VERSION;
-            document.getElementById('hosu-rules').hidden = !winter;
             document.querySelector('#ranking-table [data-sort="mmr"]').textContent =
                 careerOpen ? '통산 호수 점수' : winter ? '호수 점수' : '시즌 MMR';
             if (winter) {
                 const groups = {'정식':0,'배치':1,'휴면':2};
-                const counts = [0,0,0];
+                let ranked = 0;
                 genderFilteredData = genderFilteredData.filter(p=>p.wins+p.losses>0)
                     .sort(HosuScore.order).map(p=>{
                         const state = HosuScore.status(p), group = groups[state];
-                        counts[group]++;
-                        return {...p,group,rank:group ? state : counts[0]};
+                        return {...p,group,rank:group ? state : ++ranked};
                     });
-                document.getElementById('hosu-count').textContent =
-                    '정식 '+counts[0]+'명 · 배치 '+counts[1]+'명 · 휴면 '+counts[2]+'명';
             }
             genderFilteredData.sort((a, b) => {
                 if (winter && a.group !== b.group) return a.group - b.group;
@@ -1877,7 +1862,6 @@
         function syncView() {
             updateRankingTitleAndCountdown(rankingView());
             syncDockSeasonLinks();
-            document.getElementById('career-note').hidden = !careerOpen;
             document.getElementById('back-to-live').style.display = activeView===CURRENT_SEASON_VERSION ? 'none':'block';
             document.querySelectorAll('#season-tabs-container .tab-btn').forEach(b=>
                 b.classList.toggle('active',b.dataset.view===rankingView()));
